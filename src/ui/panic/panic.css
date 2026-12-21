@@ -1,0 +1,168 @@
+/* Skin de pánico: hoja de cálculo genérica. Fuentes de sistema de oficina, nada de la papelería del juego. */
+body.en-panico #app {
+  display: none;
+}
+#panico {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #222;
+  font: 13px/1.2 Calibri, 'Segoe UI', Arial, sans-serif;
+  z-index: 100;
+}
+#panico[hidden] {
+  display: none;
+}
+.xl-menu {
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px 0;
+  background: #1d6b40;
+  color: #fff;
+}
+.xl-menu span {
+  padding: 5px 12px;
+}
+.xl-menu span.act {
+  background: #f3f3f3;
+  color: #1d6b40;
+  border-radius: 2px 2px 0 0;
+}
+.xl-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #f3f3f3;
+  border-bottom: 1px solid #d4d4d4;
+  color: #444;
+}
+.xl-tools .caja {
+  border: 1px solid #c8c8c8;
+  background: #fff;
+  padding: 2px 30px 2px 6px;
+}
+.xl-tools .caja.chica {
+  padding-right: 14px;
+}
+.xl-tools .sep {
+  width: 1px;
+  height: 18px;
+  background: #d0d0d0;
+}
+.xl-formula {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid #d4d4d4;
+  height: 24px;
+}
+.xl-formula .nombre {
+  width: 90px;
+  padding: 4px 6px;
+  border-right: 1px solid #d4d4d4;
+}
+.xl-formula .fx {
+  padding: 4px 10px;
+  font-style: italic;
+  color: #777;
+  border-right: 1px solid #d4d4d4;
+}
+.xl-formula .contenido {
+  padding: 4px 8px;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.xl-hoja {
+  flex: 1;
+  overflow: auto;
+}
+.xl-grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.xl-grid th {
+  position: sticky;
+  top: 0;
+  background: #f3f3f3;
+  color: #555;
+  font-weight: 400;
+  border: 1px solid #d4d4d4;
+  height: 20px;
+  z-index: 1;
+}
+.xl-grid tr > th:first-child {
+  position: sticky;
+  left: 0;
+  width: 40px;
+  min-width: 40px;
+  text-align: center;
+}
+.xl-grid tr:first-child > th:first-child {
+  z-index: 2;
+}
+.xl-grid th.act {
+  background: #d3e7da;
+  color: #1d6b40;
+  border-bottom-color: #1d6b40;
+}
+.xl-grid td {
+  border: 1px solid #e1e1e1;
+  height: 20px;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  cursor: cell;
+}
+.xl-grid td.n {
+  text-align: right;
+}
+.xl-grid td.b {
+  font-weight: 700;
+}
+.xl-grid td.neg {
+  color: #c00000;
+}
+.xl-grid td.sel {
+  outline: 2px solid #1d6b40;
+  outline-offset: -1px;
+}
+.xl-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: #f3f3f3;
+  border-top: 1px solid #d4d4d4;
+  padding-left: 48px;
+}
+.xl-tabs button {
+  border: none;
+  border-right: 1px solid #d4d4d4;
+  background: transparent;
+  padding: 4px 16px;
+  font: inherit;
+  color: #444;
+  cursor: pointer;
+}
+.xl-tabs button.act {
+  background: #fff;
+  color: #1d6b40;
+  font-weight: 700;
+  border-bottom: 2px solid #1d6b40;
+}
+.xl-tabs .mas {
+  padding: 4px 12px;
+  color: #777;
+}
+.xl-status {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 12px;
+  background: #f3f3f3;
+  border-top: 1px solid #e0e0e0;
+  color: #555;
+  font-size: 12px;
+}

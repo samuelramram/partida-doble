@@ -14,6 +14,7 @@ import {
 import type { PolizaId } from './data/polizas';
 import { closingView, pruneSelection, selection } from './ui/closingView';
 import { endView } from './ui/endView';
+import { initFavicon, installPanicKeys } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
 import { shopView } from './ui/shopView';
 import { dispatch, getRun, initStore, onChange } from './ui/store';
@@ -123,5 +124,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+installPanicKeys();
+initFavicon();
 onChange(render);
 render(initStore());
