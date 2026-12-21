@@ -79,7 +79,10 @@ export function applyJoker(j: JokerInstance, input: EffectInput, t: Tally): bool
   }
 }
 
-/** Después de jugar una mano: crecen contadores y se destruyen los frágiles. No muta. */
+/**
+ * Después de jugar una mano: crecen contadores y se destruyen los frágiles. No muta.
+ * `poliza` es null si la mano no puntuó (descuadrada o anulada por un jefe).
+ */
 export function onHandPlayed(
   jokers: readonly JokerInstance[],
   hand: { balanced: boolean; poliza: PolizaId | null },
@@ -89,7 +92,7 @@ export function onHandPlayed(
     .map((j) => {
       const g = JOKERS[j.id].grows;
       const grows =
-        (g === 'manoValida' && hand.balanced) ||
+        (g === 'manoValida' && hand.poliza !== null) ||
         (g === 'polizaVentas' && (hand.poliza === 'ventas' || hand.poliza === 'ciclo'));
       return grows ? { ...j, counter: j.counter + 1 } : { ...j };
     });

@@ -25,11 +25,16 @@ function weightedKind(rng: Rng): TxKind {
   return TX_KINDS[TX_KINDS.length - 1];
 }
 
-export function generateFakeMonth(rng: Rng, ref: MonthRef): Transaction[] {
+export function generateFakeMonth(
+  rng: Rng,
+  ref: MonthRef,
+  extra: Partial<Record<TxKind, number>> = {},
+): Transaction[] {
   const [min, max] = txCountRange(ref.mes);
   const count = rng.int(min, max);
   const kinds: TxKind[] = [...BALANCE.fakeTxGuaranteed];
   while (kinds.length < count) kinds.push(weightedKind(rng));
+  for (const k of TX_KINDS) for (let n = 0; n < (extra[k] ?? 0); n++) kinds.push(k);
   const ordered = rng.shuffle(kinds);
 
   const txs: Transaction[] = [];

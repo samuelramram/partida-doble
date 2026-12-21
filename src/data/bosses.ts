@@ -1,0 +1,53 @@
+// Jefes trimestrales (GDD §5.6). En Fase 1 el calendario es fijo.
+import type { TxKind } from './transactions';
+
+export const BOSS_IDS = ['sat', 'imss', 'auditor', 'dueno'] as const;
+export type BossId = (typeof BOSS_IDS)[number];
+
+/** Regla que puede anular una mano. */
+export type BossRule = 'ivaConContraparte' | 'requiereSueldos' | 'auditor';
+
+export interface BossDef {
+  name: string;
+  text: string;
+  rule?: BossRule;
+  /** Transacciones extra que trae el mes del jefe. */
+  extraTx?: Partial<Record<TxKind, number>>;
+  targetMult?: number;
+  /** Los montos de las cartas se ven hasta seleccionarlas (lo aplica la UI). */
+  hideAmounts?: boolean;
+  /** Mínimo de cuentas distintas por mano (Auditor). */
+  minAccounts?: number;
+}
+
+export const BOSSES: Record<BossId, BossDef> = {
+  sat: {
+    name: 'SAT – Vigilancia profunda',
+    text: 'Una carta de IVA sin otra carta de su misma transacción en la mano anula la mano.',
+    rule: 'ivaConContraparte',
+  },
+  imss: {
+    name: 'IMSS – Revisión de SBC',
+    text: 'Cada mano debe incluir al menos una carta de Sueldos. Este mes hay 3 nóminas extra.',
+    rule: 'requiereSueldos',
+    extraTx: { nomina: 3 },
+  },
+  auditor: {
+    name: 'Auditor externo',
+    text: 'Solo valen manos con 3 o más cuentas distintas. Cuentas puente prohibidas.',
+    rule: 'auditor',
+    minAccounts: 3,
+  },
+  dueno: {
+    name: 'El Dueño',
+    text: 'Meta ×2 y los montos de las cartas no se ven hasta que las seleccionas.',
+    targetMult: 2,
+    hideAmounts: true,
+  },
+};
+
+const CALENDAR: Partial<Record<number, BossId>> = { 3: 'sat', 6: 'imss', 9: 'auditor', 12: 'dueno' };
+
+export function bossForMonth(mes: number): BossId | null {
+  return CALENDAR[mes] ?? null;
+}

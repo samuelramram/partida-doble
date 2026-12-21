@@ -6,6 +6,8 @@ import { closingMods, onHandPlayed, type JokerInstance } from './jokers';
 import { Rng } from './rng';
 import { scoreHand, type HandScore } from './scoring';
 import type { PolizaId } from '../data/polizas';
+import { BOSSES, type BossId } from '../data/bosses';
+import { checkBossRule } from './bosses';
 
 export type ClosingStatus = 'jugando' | 'aprobado' | 'agotado';
 
@@ -39,6 +41,11 @@ export interface ClosingState {
   clearedByBecario: Card[];
   /** Cuántas cartas del mazo se pueden ver (Software de contabilidad). */
   peek: number;
+  boss: BossId | null;
+  /** El Dueño: la UI oculta los montos hasta seleccionar. */
+  hideAmounts: boolean;
+  /** Licenciado fiscalista: la primera mano ignora la regla del jefe. */
+  ignoreBossFirstHand: boolean;
   rngState: number;
   /** Prefijo para ids de cartas nuevas (ej. "e1m3"). */
   idPrefix: string;
@@ -56,6 +63,7 @@ export interface StartClosingOpts {
   jokers?: readonly JokerInstance[];
   money?: number;
   polizaLevels?: Partial<Record<PolizaId, number>>;
+  boss?: BossId | null;
   /** false solo para pruebas/tutorial: respeta el orden dado. */
   shuffle?: boolean;
 }
@@ -104,6 +112,9 @@ export function startClosing(opts: StartClosingOpts): ClosingState {
     polizaLevels: { ...(opts.polizaLevels ?? {}) },
     clearedByBecario,
     peek: mods.peek,
+    boss: opts.boss ?? null,
+    hideAmounts: opts.boss ? BOSSES[opts.boss].hideAmounts ?? false : false,
+    ignoreBossFirstHand: mods.ignoreBossFirstHand,
     rngState: rng.state,
     idPrefix: opts.idPrefix,
     nextId: 1,
@@ -131,7 +142,11 @@ export interface PlayResult {
   state: ClosingState;
   eval: HandEval;
   score: HandScore;
+  /** Motivo si el jefe anuló la mano. */
+  annulled: string | null;
 }
+
+const ZERO_SCORE: HandScore = { poliza: null, sumCargos: 0, chips: 0, mult: 0, points: 0, triggered: [] };
 
 export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult {
   if (prev.status !== 'jugando') throw new Error('El cierre del mes ya terminó');
@@ -140,17 +155,22 @@ export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult
   const ev = evaluateHand(cards, state.puenteCap);
   if (!ev.ok) throw new Error(`Mano no jugable: ${ev.error}`);
 
-  const score = scoreHand(ev, { jokers: state.jokers, money: state.money, polizaLevels: state.polizaLevels });
+  const skipBoss = state.ignoreBossFirstHand && state.history.length === 0;
+  const annulled = skipBoss ? null : checkBossRule(state.boss, cards);
+  const score = annulled
+    ? { ...ZERO_SCORE, sumCargos: ev.sumC }
+    : scoreHand(ev, { jokers: state.jokers, money: state.money, polizaLevels: state.polizaLevels });
   state.jokers = onHandPlayed(state.jokers, { balanced: ev.balanced, poliza: score.poliza });
+
   const newId = () => `${state.idPrefix}-x${state.nextId++}`;
-  state.newAclarar.push(...handConsequences(ev, newId));
+  if (!annulled) state.newAclarar.push(...handConsequences(ev, newId));
   state.played.push(...cards);
   state.history.push({ cardIds: [...ids], score });
   state.score += score.points;
   state.handsLeft -= 1;
   refill(state);
   updateStatus(state);
-  return { state, eval: ev, score };
+  return { state, eval: ev, score, annulled };
 }
 
 export function discard(prev: ClosingState, ids: readonly string[]): ClosingState {

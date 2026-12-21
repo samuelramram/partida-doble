@@ -331,6 +331,13 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Tienda de arranque** (llamada del builder): antes del mes 1 hay una tienda con $6 iniciales, para no empezar el ejercicio en seco. Sin ella, la simulación muestra un espiral de muerte temprano (fallas → sin $ → sin comodines).
 - Los valores finos viven en `balance.ts`, `data/jokers.ts` y `data/polizas.ts`; `npm run sim` corre un bot que juega ejercicios completos para checar la curva.
 
+### 11.3 Jefes: interpretación de reglas (v0.3, llamada del builder)
+- **Mano anulada por un jefe:** vale 0 y gasta la mano, pero no deja Diferencia por aclarar (no descuadró, la rechazaron).
+- **SAT:** una carta de IVA solo vale si en la mano va otra carta **de su misma transacción**.
+- **IMSS:** el mes trae **3 nóminas extra** (si no, no hay Sueldos para 4 manos).
+- **Auditor:** una mano con cuenta puente se anula.
+- **Licenciado fiscalista:** ignora la regla de mano del jefe en la primera mano (no la meta ×2 del Dueño).
+
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.
 - Fórmulas de velocidad/merma y valores finos de balance (en `balance.ts`).
