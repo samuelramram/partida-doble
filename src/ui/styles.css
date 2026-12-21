@@ -926,6 +926,7 @@ body.en-panico .version {
   height: 10px;
   margin-right: 6px;
   vertical-align: -1px;
+}
 .topbar .menu-btn {
   align-self: center;
 }
@@ -933,4 +934,65 @@ body.en-panico .version {
   flex-direction: column;
   align-items: stretch;
   margin: 10px 0 12px;
+}
+
+/* Bloque 14: paneles de edición de la planta */
+.planta-panel .volver {
+  margin-bottom: 8px;
+}
+.planta-panel .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 10px 0 4px;
+  font-weight: 700;
+}
+.planta-panel .campo select {
+  font: inherit;
+  font-weight: 400;
+  padding: 3px 4px;
+  border: 1px solid var(--grafito);
+  border-radius: var(--radius-ui);
+  background: #fff;
+}
+.planta-panel .bandas li,
+.planta-panel .stock li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--renglon);
+}
+.planta-panel .bandas ~ .btn {
+  margin-top: 10px;
+}
+.estado-maquina {
+  margin: 6px 0;
+  padding: 3px 8px;
+  border-left: 3px solid var(--grafito-suave);
+  background: var(--renglon);
+  font-weight: 700;
+}
+.estado-maquina.estado-trabajando {
+  border-left-color: var(--ok);
+}
+.estado-maquina.estado-sinOperador,
+.estado-maquina.estado-esperando {
+  border-left-color: var(--pendiente);
+}
+.planta-panel .tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+.planta-panel .tabla td {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--renglon);
+}
+.planta-panel .tabla .num {
+  text-align: right;
+}
+#nave {
+  cursor: default;
+  touch-action: none;
 }

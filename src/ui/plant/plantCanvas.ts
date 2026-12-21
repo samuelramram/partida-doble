@@ -1,6 +1,7 @@
 // La nave en Canvas 2D (GDD §7.1): plano de 16×10, máquinas con barra de ciclo y lotes que avanzan por las bandas.
 // La simulación da un tick por segundo; aquí se interpola entre ticks para que el movimiento se vea suave.
-import { machineStatus, beltPoints, lotePositions, pointAt, type MachineState, type Point } from '../../core/plant/view';
+import { machineStatus, beltPoints, lotePositions, outputPort, pointAt, type MachineState, type Point } from '../../core/plant/view';
+import type { EditorOverlay } from './plantEditor';
 import type { Plant } from '../../core/plant/plant';
 import { PLANT } from '../../data/balance';
 import { MACHINES, type Item } from '../../data/machines';
@@ -53,6 +54,8 @@ export class PlantScene {
   private raf = 0;
   private lastFrame = 0;
   private font: string;
+  /** Capa de edición (selección, sombra, banda jalada); la pone el editor. */
+  overlay: EditorOverlay | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -106,6 +109,94 @@ export class PlantScene {
     const f = moving ? frac : 0;
     for (const b of this.plant.layout.belts) this.drawBelt(b.uid, f);
     for (const m of this.plant.layout.machines) this.drawMachine(m.uid, f);
+    this.drawOverlay();
+  }
+
+  private drawOverlay(): void {
+    const o = this.overlay;
+    const { ctx, plant } = this;
+    // pestañas de salida: de aquí se jala una banda
+    for (const m of plant.layout.machines) {
+      const p = outputPort(m);
+      if (!p) continue;
+      const item = MACHINES[m.kind].output!;
+      const x = p[0] * CELL;
+      const y = p[1] * CELL;
+      ctx.fillStyle = ITEM_COLORS[item];
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y - 8);
+      ctx.lineTo(x + 6, y);
+      ctx.lineTo(x - 4, y + 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (!o) return;
+
+    const outline = (sel: EditorOverlay['selection'], color: string, width: number) => {
+      if (!sel) return;
+      if (sel.type === 'machine') {
+        const m = plant.layout.machines.find((x) => x.uid === sel.uid);
+        if (!m) return;
+        const { w, h } = MACHINES[m.kind];
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.strokeRect(m.x * CELL + 1.5, m.y * CELL + 1.5, w * CELL - 3, h * CELL - 3);
+      } else {
+        const b = plant.layout.belts.find((x) => x.uid === sel.uid);
+        if (!b) return;
+        const pts = beltPoints(plant.layout, b);
+        if (pts.length === 0) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = CELL * 0.4 + width * 2;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0] * CELL, pts[0][1] * CELL);
+        for (const p of pts.slice(1)) ctx.lineTo(p[0] * CELL, p[1] * CELL);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    };
+    if (o.hover && JSON.stringify(o.hover) !== JSON.stringify(o.selection)) outline(o.hover, INK.suave, 1.5);
+    outline(o.selection, '#1f4e8c', 3);
+
+    if (o.ghost) {
+      const { w, h, name } = MACHINES[o.ghost.kind];
+      const x = o.ghost.x * CELL;
+      const y = o.ghost.y * CELL;
+      ctx.fillStyle = o.ghost.ok ? 'rgba(47, 107, 58, 0.18)' : 'rgba(179, 38, 30, 0.18)';
+      ctx.fillRect(x + 2, y + 2, w * CELL - 4, h * CELL - 4);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = o.ghost.ok ? INK.ok : INK.abono;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 2, y + 2, w * CELL - 4, h * CELL - 4);
+      ctx.setLineDash([]);
+      ctx.fillStyle = o.ghost.ok ? INK.ok : INK.abono;
+      ctx.font = `700 13px ${this.font}`;
+      ctx.textBaseline = 'top';
+      ctx.fillText(o.ghost.ok ? name : `${name}: no cabe`, x + 10, y + 8, w * CELL - 16);
+    }
+
+    if (o.link) {
+      if (o.link.target) outline({ type: 'machine', uid: o.link.target }, INK.ok, 3);
+      const [fx, fy] = [o.link.from[0] * CELL, o.link.from[1] * CELL];
+      const [tx, ty] = [o.link.to[0] * CELL, o.link.to[1] * CELL];
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = o.link.target ? INK.ok : INK.grafito;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const a = Math.atan2(ty - fy, tx - fx);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - Math.cos(a - 0.5) * 11, ty - Math.sin(a - 0.5) * 11);
+      ctx.lineTo(tx - Math.cos(a + 0.5) * 11, ty - Math.sin(a + 0.5) * 11);
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
   }
 
   private drawFloor(): void {
@@ -216,7 +307,7 @@ export class PlantScene {
     if (tall) {
       ctx.fillText(stateText, tx, y + 23, w - 16);
       ctx.fillStyle = st.operator || !def.needsOperator ? INK.suave : INK.pendiente;
-      const who = def.needsOperator ? (st.operator ?? 'Sin operador') : m.kind === 'almacen' ? `Cartón: ${st.in}` : '';
+      const who = def.needsOperator ? (st.operator ?? (st.state === 'sinOperador' ? '' : 'Sin operador')) : m.kind === 'almacen' ? `Cartón: ${st.in}` : '';
       if (who) ctx.fillText(who, tx, y + 38, w - 16);
     } else {
       // máquina de una fila (pegadora): nombre y estado en el mismo renglón

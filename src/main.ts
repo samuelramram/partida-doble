@@ -1,5 +1,5 @@
 import './ui/styles.css';
-import { advanceRun, endMonth, leaveShop, nextEjercicio, runDiscard, runPlay, runShop, type RunState } from './core/run';
+import { advanceRun, endMonth, leaveShop, nextEjercicio, runDiscard, runPlant, runPlay, runShop, type RunState } from './core/run';
 import {
   buyCapacitacion,
   buyCard,
@@ -20,10 +20,12 @@ import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
 import { PlantScene } from './ui/plant/plantCanvas';
 import { plantPanel, plantView } from './ui/plant/plantView';
+import { cancelEditing, editor, installPlantEditor, pruneEditor, selectPlant, startPlacing } from './ui/plant/plantEditor';
+import { assignPlant, disconnectPlant, storePlantMachine } from './core/plant/edit';
 import { shopView } from './ui/shopView';
 import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
-import { dispatch, getRun, initStore, onChange } from './ui/store';
+import { dispatch, getRun, initStore, notify, onChange } from './ui/store';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -32,14 +34,22 @@ let scene: PlantScene | null = null;
 /** La planta: el canvas se monta una vez y luego solo se le pasa el estado nuevo (y se repinta el panel). */
 function renderPlant(run: RunState): void {
   const panel = app.querySelector<HTMLElement>('#planta-panel');
+  pruneEditor(run);
   if (scene?.alive && panel) {
     scene.setPlant(run.plant);
-    panel.innerHTML = plantPanel(run);
+    // no repintar el panel mientras eliges operador (se cerraría el menú desplegable)
+    if (!panel.contains(document.activeElement) || !(document.activeElement instanceof HTMLSelectElement)) {
+      panel.innerHTML = plantPanel(run, editor.selection, editor.placing);
+    }
     return;
   }
   scene?.destroy();
   app.innerHTML = plantView(run);
-  scene = new PlantScene(app.querySelector<HTMLCanvasElement>('#nave')!, run.plant);
+  const canvas = app.querySelector<HTMLCanvasElement>('#nave')!;
+  scene = new PlantScene(canvas, run.plant);
+  scene.overlay = editor;
+  installPlantEditor(canvas, () => render(getRun()));
+  app.querySelector<HTMLElement>('#planta-panel')!.innerHTML = plantPanel(run, editor.selection, editor.placing);
 }
 
 function render(run: RunState): void {
@@ -109,6 +119,20 @@ app.addEventListener('click', (e) => {
   const arg = el?.dataset.arg ?? '';
   if (handlePartidaAction(action)) return;
   switch (action) {
+    case 'plant-deselect':
+      return selectPlant(null);
+    case 'plant-cancel':
+      return cancelEditing();
+    case 'plant-place':
+      return startPlacing(Number(arg));
+    case 'plant-store':
+      if (dispatch((r) => runPlant(r, (p) => storePlantMachine(p, arg)))) {
+        notify('Máquina guardada en bodega. La puedes volver a colocar desde "Por colocar".');
+      }
+      return;
+    case 'plant-unbelt':
+      dispatch((r) => runPlant(r, (p) => disconnectPlant(p, arg)));
+      return;
     case 'help-polizas':
       return showHelp();
     case 'buy-joker':
@@ -147,8 +171,28 @@ app.addEventListener('click', (e) => {
   }
 });
 
+app.addEventListener('change', (e) => {
+  const sel = (e.target as HTMLElement).closest<HTMLSelectElement>('select[data-plant-op]');
+  if (!sel) return;
+  const machine = sel.dataset.plantOp!;
+  const opId = sel.value;
+  dispatch((r) =>
+    runPlant(r, (p) => {
+      if (opId) return assignPlant(p, opId, machine);
+      const current = p.operators.find((o) => o.machine === machine);
+      return current ? assignPlant(p, current.id, null) : p;
+    }),
+  );
+  sel.blur();
+  render(getRun());
+});
+
 document.addEventListener('keydown', (e) => {
   const run = getRun();
+  if (run.phase === 'planta' && e.key === 'Escape') {
+    cancelEditing();
+    return;
+  }
   if (run.phase !== 'cierre' || !run.closing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[1-8]$/.test(e.key)) {
     const card = run.closing.hand[Number(e.key) - 1];
