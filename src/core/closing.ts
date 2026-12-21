@@ -1,4 +1,5 @@
 // Flujo del cierre mensual (GDD §5.1, §5.3). Funciones puras: cada acción regresa un estado nuevo.
+import { biasedShuffle, drawBalanced } from './deck';
 import { BALANCE } from '../data/balance';
 import type { Card } from './cards';
 import { evaluateHand, handConsequences, type HandEval } from './hand';
@@ -25,6 +26,8 @@ export interface ClosingState {
   discardsLeft: number;
   puenteCap: number;
   drawPile: Card[];
+  /** Robo con lados parejos (ningún lado pasa de BALANCE.handSideMax). false solo en pruebas con orden fijo. */
+  balancedDraw?: boolean;
   hand: Card[];
   /** Cartas jugadas este mes (en su forma original). */
   played: Card[];
@@ -73,7 +76,13 @@ export interface StartClosingOpts {
 
 function refill(state: ClosingState): void {
   const need = Math.max(0, BALANCE.handSize - state.hand.length);
-  state.hand.push(...state.drawPile.splice(0, need));
+  if (state.balancedDraw === false) {
+    state.hand.push(...state.drawPile.splice(0, need));
+    return;
+  }
+  const r = drawBalanced(state.hand, state.drawPile, need);
+  state.hand = r.hand;
+  state.drawPile = r.pile;
 }
 
 function updateStatus(state: ClosingState): void {
@@ -96,7 +105,7 @@ export function startClosing(opts: StartClosingOpts): ClosingState {
     clearedByBecario.push(cards.splice(i, 1)[0]);
   }
 
-  const deck = opts.shuffle === false ? cards : rng.shuffle(cards);
+  const deck = opts.shuffle === false ? cards : biasedShuffle(rng, cards);
   const state: ClosingState = {
     target: opts.target,
     score: 0,
@@ -122,6 +131,7 @@ export function startClosing(opts: StartClosingOpts): ClosingState {
     rngState: rng.state,
     idPrefix: opts.idPrefix,
     nextId: 1,
+    balancedDraw: opts.shuffle !== false,
   };
   refill(state);
   updateStatus(state);

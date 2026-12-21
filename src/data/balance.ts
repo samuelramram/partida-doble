@@ -15,6 +15,16 @@ export const BALANCE = {
   playMax: 6,
   discardMax: 5,
 
+  // --- Robo (rebalanceo v0.5) ---
+  /** Ningún lado (cargos o abonos) pasa de esta fracción de la mano al robar: en 8 cartas, de 3 a 5 por lado. */
+  handSideMax: 0.6,
+  /**
+   * Al barajar, probabilidad de que una transacción viaje junta (sus contrapartes en las siguientes `partnerWindow`).
+   * 0.33 ⇒ ~50 % de las transacciones quedan completas en 6 cartas seguidas (sin sesgo: ~23 %).
+   */
+  partnerBias: 0.33,
+  partnerWindow: 5,
+
   // --- Cuenta puente (GDD §11.1) ---
   puenteCap: 10,
 
