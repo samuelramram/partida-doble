@@ -1031,9 +1031,12 @@ body.en-panico .version {
 .bloque .lista small {
   color: var(--grafito-suave);
   font-size: 11px;
-}.bloque .lista .btn {
+}
+.bloque .lista .btn {
   flex: none;
   white-space: nowrap;
+}
+
 /* ---------- cobro del mes (estilo Balatro) ---------- */
 .cobro {
   flex: 1;
