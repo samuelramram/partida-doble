@@ -21,7 +21,7 @@ export function topbar(run: RunState): string {
   const boss = run.closing?.boss ? BOSSES[run.closing.boss] : null;
   return `
     <header class="topbar">
-      <span class="periodo">${run.phase === 'tienda' ? 'Tienda, rumbo a' : 'Cierre de'} ${MESES[run.mes - 1]} ${anio(run.ejercicio)}</span>
+      <span class="periodo">${run.phase === 'tienda' ? 'Tienda, rumbo a' : run.phase === 'planta' ? 'Producción de' : 'Cierre de'} ${MESES[run.mes - 1]} ${anio(run.ejercicio)}</span>
       <span class="dato">Mes <b>${run.mes}</b> de 12</span>
       ${boss ? `<span class="jefe" title="${esc(boss.text)}">${esc(boss.name)}</span>` : ''}
       <span class="spacer"></span>

@@ -1,5 +1,5 @@
 import './ui/styles.css';
-import { endMonth, leaveShop, nextEjercicio, runDiscard, runPlay, runShop, type RunState } from './core/run';
+import { advanceRun, endMonth, leaveShop, nextEjercicio, runDiscard, runPlay, runShop, type RunState } from './core/run';
 import {
   buyCapacitacion,
   buyCard,
@@ -16,6 +16,7 @@ import { closingView, pruneSelection, selection } from './ui/closingView';
 import { endView } from './ui/endView';
 import { initFavicon, installPanicKeys } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
+import { plantView } from './ui/plant/plantView';
 import { shopView } from './ui/shopView';
 import { dispatch, getRun, initStore, onChange } from './ui/store';
 
@@ -29,6 +30,9 @@ function render(run: RunState): void {
       break;
     case 'tienda':
       app.innerHTML = shopView(run);
+      break;
+    case 'planta':
+      app.innerHTML = plantView(run);
       break;
     default:
       app.innerHTML = endView(run);
@@ -100,7 +104,7 @@ app.addEventListener('click', (e) => {
       dispatch(endMonth);
       return;
     case 'leave-shop':
-      dispatch(leaveShop);
+      dispatch((r) => leaveShop(r, Date.now()));
       return;
     case 'next-ejercicio':
       dispatch(nextEjercicio);
@@ -128,3 +132,12 @@ installPanicKeys();
 initFavicon();
 onChange(render);
 render(initStore());
+
+// Reloj de la planta: avanza en vivo y, al abrir, se pone al corriente con el tiempo offline.
+function tickPlant(): void {
+  const run = getRun();
+  if (run.phase !== 'planta') return;
+  dispatch((r) => advanceRun(r, Date.now()).run);
+}
+tickPlant();
+window.setInterval(tickPlant, 1000);

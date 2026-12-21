@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaveShop, newRun, runPlay } from './run';
+import { leaveShop, newRun, runPlay, runUntilCierre, type RunState } from './run';
 import {
   BACKUP_KEY,
   SAVE_KEY,
@@ -13,6 +13,8 @@ import {
   type KeyValueStore,
 } from './save';
 
+const toCierre = (r: RunState) => runUntilCierre(leaveShop(r, 0));
+
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return {
@@ -23,7 +25,7 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   };
 }
 
-const midRun = () => leaveShop(newRun(2027));
+const midRun = () => toCierre(newRun(2027));
 
 describe('serialize / deserialize', () => {
   it('ida y vuelta sin pérdida, con versión y fecha', () => {

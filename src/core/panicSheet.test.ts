@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { panicSheets, panicTitle, type Sheet } from './panicSheet';
-import { leaveShop, newRun, type RunState } from './run';
+import { leaveShop, newRun, runUntilCierre, type RunState } from './run';
 import { newJoker } from './jokers';
+
+const toCierre = (r: RunState) => runUntilCierre(leaveShop(r, 0));
 
 const rowOf = (sheet: Sheet, label: string) => sheet.rows.find((r) => r[0]?.v === label)!;
 const sheet = (run: RunState, name: string) => panicSheets(run).find((s) => s.name === name)!;
@@ -22,7 +24,7 @@ describe('hojas del modo pánico', () => {
   });
 
   it('en el cierre, Conciliación lista la mano con totales reales y fórmulas', () => {
-    const run = leaveShop(newRun(7));
+    const run = toCierre(newRun(7));
     const hand = run.closing!.hand;
     const s = sheet(run, 'Conciliación');
     expect(s.rows[0].map((c) => c.v)).toEqual(['Cuenta', 'Cargo', 'Abono', 'Referencia']);
@@ -48,7 +50,7 @@ describe('hojas del modo pánico', () => {
   });
 
   it('respeta los montos ocultos del jefe: #N/D', () => {
-    const run = structuredClone(leaveShop(newRun(7)));
+    const run = structuredClone(toCierre(newRun(7)));
     run.closing!.hideAmounts = true;
     const s = sheet(run, 'Conciliación');
     const first = s.rows[1];
