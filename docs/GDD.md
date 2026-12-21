@@ -1,6 +1,6 @@
 # PARTIDA DOBLE — Documento de diseño (GDD)
 
-> Nombre de trabajo. Versión 0.1 — 21 dic 2026.
+> Nombre de trabajo. Versión 0.2 — 21 dic 2026.
 > Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
 > Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
 
@@ -312,6 +312,15 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 - El mes termina por producción.
 - Estilo diagrama limpio + skin de pánico tipo Excel.
 - Planta tycoon/idle persistente; cierre roguelike infinito con muchas runs distintas (§6).
+
+### 11.1 Reglas del cierre aclaradas (v0.2)
+- **Arrastre de cartas (Fase 1):** al terminar el mes solo se arrastran las cartas no jugadas de transacciones **incompletas** (jugaste parte de sus cartas, no todas). Se marcan como **"Pendiente"** (borde de otro color). Las transacciones completas o que no tocaste se van.
+  - Una Pendiente que lleva **2 meses** arrastrándose se convierte en **"Partida por aclarar"** (monto feo, estorba).
+  - Tope: **máximo 6 Pendientes** en el mazo; si hay más, las más viejas pasan a Partida por aclarar.
+  - Las "cartas de atraso" de §4 pertenecen al modo futuro "tú decides cuándo cerrar"; en Fase 1 este es el mecanismo de arrastre.
+- **Cuenta puente:** es una **carta** que viene en el mazo (no un botón). Absorbe **máximo 10** de diferencia (los comodines suben el tope) y deja en el mazo una **"Partida por aclarar"** por el monto que absorbió.
+- **No llegar a la meta (Fase 1):** multa en $. Si el $ queda negativo se acumula **deuda simple sin intereses**; si la deuda pasa un umbral → **clausura** y termina el ejercicio. No vencer al jefe del mes 12 también es clausura. (Crédito con intereses llega en Fase 3.)
+- **Puntaje con varios tipos de póliza:** cuenta **solo el de mayor rango**, como Balatro.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.
