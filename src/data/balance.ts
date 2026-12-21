@@ -94,6 +94,8 @@ export const PLANT = {
   beltTicksPerCell: 4,
   /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
   bufferSize: 4,
+  /** Lotes de cartón que compra el almacén cada vez que se queda sin nada. */
+  compraLotes: 6,
   machines: {
     // ciclo: segundos por lote · merma: probabilidad de perder el lote · precio en la tienda
     almacen: { cycle: 30, merma: 0, price: 4 },
