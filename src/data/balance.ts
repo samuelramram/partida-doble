@@ -1,4 +1,5 @@
 // Todas las constantes de balance del juego viven aquí (GDD §8). Afinables.
+import type { MachineKind } from './machines';
 import type { TxKind } from './transactions';
 
 export const BALANCE = {
@@ -84,3 +85,21 @@ export function monthTarget(mes: number, ejercicio = 1): number {
     BALANCE.targetEjercicioGrowth ** (ejercicio - 1);
   return Math.round(raw / 10) * 10;
 }
+
+/** Balance de la planta (GDD §3, §11.5). 1 tick = 1 segundo de planta corriendo. */
+export const PLANT = {
+  gridW: 16,
+  gridH: 10,
+  /** Segundos que tarda un lote en avanzar una celda de banda. */
+  beltTicksPerCell: 4,
+  /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
+  bufferSize: 4,
+  machines: {
+    // ciclo: segundos por lote · merma: probabilidad de perder el lote · precio en la tienda
+    almacen: { cycle: 30, merma: 0, price: 4 },
+    impresora: { cycle: 120, merma: 0.06, price: 8 },
+    suajadora: { cycle: 140, merma: 0.04, price: 7 },
+    pegadora: { cycle: 170, merma: 0.03, price: 7 },
+    embarque: { cycle: 20, merma: 0, price: 5 },
+  } as Readonly<Record<MachineKind, { cycle: number; merma: number; price: number }>>,
+} as const;
