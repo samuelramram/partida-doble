@@ -14,7 +14,7 @@ export function checkBossRule(boss: BossId | null, cards: readonly Card[]): stri
       const huerfana = cards.some(
         (c) => IVA.has(c.account) && !cards.some((o) => o !== c && o.txId && o.txId === c.txId),
       );
-      return huerfana ? 'El SAT encontró IVA sin su contraparte' : null;
+      return huerfana ? 'El SAT encontró un IVA sin otra carta de su folio' : null;
     }
     case 'requiereSueldos':
       return cards.some((c) => c.account === 'sueldos') ? null : 'El IMSS pide Sueldos: la mano vale la mitad';

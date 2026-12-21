@@ -28,7 +28,7 @@ export interface BossDef {
 export const BOSSES: Record<BossId, BossDef> = {
   sat: {
     name: 'SAT – Vigilancia profunda',
-    text: `Meta ${pct('sat')}. Una carta de IVA sin otra carta de su misma transacción en la mano anula la mano.`,
+    text: `Meta ${pct('sat')}. Cada IVA necesita otra carta de su mismo folio en la mano; si no, la mano se anula.`,
     rule: 'ivaConContraparte',
   },
   imss: {

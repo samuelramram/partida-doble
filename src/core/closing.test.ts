@@ -193,3 +193,13 @@ describe('robo con lados parejos en el cierre', () => {
     }
   });
 });
+
+describe('folios en el cierre', () => {
+  it('el cierre guarda un folio para cada transacción de su mazo, numerado en el orden del mes', () => {
+    const txs = generateFakeMonth(new Rng(5), { ejercicio: 1, mes: 1 });
+    const s = startClosing({ cards: monthCards(txs), target: 100, rngState: 9, idPrefix: 'e1m1' });
+    for (const c of [...s.hand, ...s.drawPile]) if (c.txId) expect(s.folios[c.txId]).toBeDefined();
+    const first = txs[0];
+    expect(s.folios[first.id].label.endsWith('-01')).toBe(true);
+  });
+});

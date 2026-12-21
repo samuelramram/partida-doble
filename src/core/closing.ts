@@ -1,4 +1,5 @@
 // Flujo del cierre mensual (GDD §5.1, §5.3). Funciones puras: cada acción regresa un estado nuevo.
+import { assignFolios, type Folio } from './folios';
 import { biasedShuffle, drawBalanced } from './deck';
 import { BALANCE } from '../data/balance';
 import type { Card } from './cards';
@@ -46,6 +47,8 @@ export interface ClosingState {
   /** Cuántas cartas del mazo se pueden ver (Software de contabilidad). */
   peek: number;
   boss: BossId | null;
+  /** Folio y color de cada transacción del mes (por txId). Puede faltar en guardados viejos. */
+  folios: Record<string, Folio>;
   bonuses: ScoreBonuses;
   /** El Dueño: la UI oculta los montos hasta seleccionar. */
   hideAmounts: boolean;
@@ -125,6 +128,7 @@ export function startClosing(opts: StartClosingOpts): ClosingState {
     clearedByBecario,
     peek: mods.peek,
     boss: opts.boss ?? null,
+    folios: assignFolios(cards),
     bonuses: opts.bonuses ?? {},
     hideAmounts: opts.boss ? BOSSES[opts.boss].hideAmounts ?? false : false,
     ignoreBossFirstHand: mods.ignoreBossFirstHand,

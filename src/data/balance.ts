@@ -24,6 +24,8 @@ export const BALANCE = {
    */
   partnerBias: 0.33,
   partnerWindow: 5,
+  /** Colores de borde que se turnan entre folios de transacción. */
+  folioColors: 8,
 
   // --- Cuenta puente (GDD §11.1) ---
   puenteCap: 10,

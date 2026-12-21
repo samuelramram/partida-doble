@@ -1,5 +1,6 @@
 import type { AccountId } from '../data/accounts';
 import { BALANCE } from '../data/balance';
+import type { TxKind } from '../data/transactions';
 
 /** C = cargo, A = abono. */
 export type Side = 'C' | 'A';
@@ -22,6 +23,8 @@ export interface Card {
   origin: CardOrigin;
   /** Transacción que la generó (solo origin 'mes'). */
   txId?: string;
+  /** Tipo de la transacción (para su folio: C-07, V-03…). */
+  txKind?: TxKind;
   /** En cobranzas: la venta que cobra (para "Ciclo completo"). */
   linkTx?: string;
   /** Meses que lleva arrastrándose. Si existe, la carta es Pendiente. */
@@ -33,7 +36,7 @@ export function makeCard(
   account: AccountId,
   side: Side,
   amount: number,
-  extra: Partial<Pick<Card, 'origin' | 'txId' | 'linkTx'>> = {},
+  extra: Partial<Pick<Card, 'origin' | 'txId' | 'txKind' | 'linkTx'>> = {},
 ): Card {
   return { id, account, side, amount, origin: extra.origin ?? 'mes', ...extra };
 }
