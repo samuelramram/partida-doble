@@ -106,6 +106,15 @@ export const PLANT = {
   orderLotesMax: 13,
   /** Precio de venta sin IVA por lote, en miles (13 lotes ≈ 33: el total con IVA no pasa de 40). */
   precioPorLote: 2.5,
+
+  // --- Libro de la planta (GDD §4): cómo lo que pasó en piso se vuelve cartas ---
+  cartonPorLote: 2, // compra de 10 lotes = 20 + IVA
+  /** Lo que se pierde por lote mermado según en qué máquina se cayó (más adelante en la línea, más valor). */
+  mermaCosto: { almacen: 0, impresora: 2, suajadora: 3, pegadora: 4, embarque: 0 } as Readonly<Record<MachineKind, number>>,
+  sueldoOperador: 3, // por quincena
+  nominasPorMes: 2,
+  /** Ninguna transacción de la planta pasa de este monto base: si pasa, se parte en varias. */
+  txChunkMax: 30,
   machines: {
     // ciclo: segundos por lote · merma: probabilidad de perder el lote · precio en la tienda
     almacen: { cycle: 30, merma: 0, price: 4 },
