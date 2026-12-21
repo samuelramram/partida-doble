@@ -20,6 +20,7 @@ import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
 import { plantView } from './ui/plant/plantView';
 import { shopView } from './ui/shopView';
+import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
 import { dispatch, getRun, initStore, onChange } from './ui/store';
 
@@ -147,6 +148,7 @@ document.addEventListener('keydown', (e) => {
 installPanicKeys();
 initFavicon();
 onChange(render);
+installVersionBadge();
 render(initStore());
 
 // Reloj de la planta: avanza en vivo y, al abrir, se pone al corriente con el tiempo offline.

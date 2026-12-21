@@ -1,6 +1,6 @@
 // Estado de la app en el navegador: la partida, autoguardado en localStorage en cada acción (GDD §8).
 import { newRun, type RunState } from '../core/run';
-import { loadFromStorage, saveToStorage } from '../core/save';
+import { openSave, saveToStorage } from '../core/save';
 
 type Listener = (run: RunState) => void;
 
@@ -23,8 +23,11 @@ function randomSeed(): number {
 
 export function initStore(): RunState {
   const kv = storage();
-  run = (kv && loadFromStorage(kv)?.run) || newRun(randomSeed());
+  const opened = kv ? openSave(kv) : { file: null, notice: null };
+  run = opened.file?.run ?? newRun(randomSeed());
   persist();
+  // el aviso sale ya con la pantalla pintada, y dura más que un toast normal
+  if (opened.notice) window.setTimeout(() => notify(opened.notice!, 9000), 0);
   return run;
 }
 
@@ -68,7 +71,7 @@ export function startNewRun(): void {
 }
 
 let toastTimer: number | undefined;
-export function notify(message: string): void {
+export function notify(message: string, ms = 3200): void {
   let el = document.querySelector<HTMLDivElement>('.toast');
   if (!el) {
     el = document.createElement('div');
@@ -81,5 +84,5 @@ export function notify(message: string): void {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     if (el) el.hidden = true;
-  }, 3200);
+  }, ms);
 }
