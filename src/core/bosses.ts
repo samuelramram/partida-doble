@@ -1,4 +1,5 @@
 // Reglas de los jefes trimestrales (GDD §5.6, §11.3).
+import { BALANCE } from '../data/balance';
 import { BOSSES, type BossId } from '../data/bosses';
 import { isPuente, type Card } from './cards';
 
@@ -13,7 +14,7 @@ export function checkBossRule(boss: BossId | null, cards: readonly Card[]): stri
       const huerfana = cards.some(
         (c) => IVA.has(c.account) && !cards.some((o) => o !== c && o.txId && o.txId === c.txId),
       );
-      return huerfana ? 'El SAT encontró IVA sin su contraparte' : null;
+      return huerfana ? 'El SAT encontró un IVA sin otra carta de su folio' : null;
     }
     case 'requiereSueldos':
       return cards.some((c) => c.account === 'sueldos') ? null : 'El IMSS pide Sueldos: la mano vale la mitad';
@@ -28,5 +29,5 @@ export function checkBossRule(boss: BossId | null, cards: readonly Card[]): stri
 }
 
 export function bossTarget(baseTarget: number, boss: BossId | null): number {
-  return boss ? Math.round(baseTarget * (BOSSES[boss].targetMult ?? 1)) : baseTarget;
+  return boss ? Math.round(baseTarget * BALANCE.bossTargetMult[boss]) : baseTarget;
 }

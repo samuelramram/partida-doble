@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../data/balance';
+import { generateFakeMonth, monthCards } from './fakeMonth';
+import { Rng } from './rng';
 import { makeCard, type Card } from './cards';
 import { discard, peekCards, playHand, previewHand, startClosing, type ClosingState } from './closing';
 import { newJoker } from './jokers';
@@ -170,5 +173,33 @@ describe('previewHand (puntaje en vivo para la UI)', () => {
     const s0 = start(pairsDeck(10));
     expect(previewHand(s0, []).eval).toEqual({ ok: false, error: 'tamaño' });
     expect(previewHand(s0, ['c0']).score.points).toBe(0);
+  });
+});
+
+describe('robo con lados parejos en el cierre', () => {
+  it('la mano nunca pasa del 60 % de un lado mientras el mazo tenga del otro', () => {
+    const maxSide = Math.round(BALANCE.handSize * BALANCE.handSideMax);
+    for (let seed = 1; seed <= 200; seed++) {
+      const cards = monthCards(generateFakeMonth(new Rng(seed), { ejercicio: 1, mes: 1 }));
+      let s = startClosing({ cards, target: 9999, rngState: seed, idPrefix: 'e1m1' });
+      for (let turn = 0; turn < 3 && s.status === 'jugando'; turn++) {
+        for (const side of ['C', 'A'] as const) {
+          const n = s.hand.filter((c) => c.side === side).length;
+          const otherLeft = s.drawPile.some((c) => c.side !== side);
+          if (otherLeft) expect(n).toBeLessThanOrEqual(maxSide);
+        }
+        s = discard(s, s.hand.slice(0, 3).map((c) => c.id));
+      }
+    }
+  });
+});
+
+describe('folios en el cierre', () => {
+  it('el cierre guarda un folio para cada transacción de su mazo, numerado en el orden del mes', () => {
+    const txs = generateFakeMonth(new Rng(5), { ejercicio: 1, mes: 1 });
+    const s = startClosing({ cards: monthCards(txs), target: 100, rngState: 9, idPrefix: 'e1m1' });
+    for (const c of [...s.hand, ...s.drawPile]) if (c.txId) expect(s.folios[c.txId]).toBeDefined();
+    const first = txs[0];
+    expect(s.folios[first.id].label.endsWith('-01')).toBe(true);
   });
 });

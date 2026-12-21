@@ -16,6 +16,18 @@ export const BALANCE = {
   playMax: 6,
   discardMax: 5,
 
+  // --- Robo (rebalanceo v0.5) ---
+  /** Ningún lado (cargos o abonos) pasa de esta fracción de la mano al robar: en 8 cartas, de 3 a 5 por lado. */
+  handSideMax: 0.6,
+  /**
+   * Al barajar, probabilidad de que una transacción viaje junta (sus contrapartes en las siguientes `partnerWindow`).
+   * 0.33 ⇒ ~50 % de las transacciones quedan completas en 6 cartas seguidas (sin sesgo: ~23 %).
+   */
+  partnerBias: 0.33,
+  partnerWindow: 5,
+  /** Colores de borde que se turnan entre folios de transacción. */
+  folioColors: 8,
+
   // --- Cuenta puente (GDD §11.1) ---
   puenteCap: 10,
 
@@ -27,9 +39,11 @@ export const BALANCE = {
   uglyPrimes: [7, 11, 13, 17, 19, 23, 29, 31, 37] as readonly number[],
 
   // --- Meta del mes (GDD §5.3) ---
-  targetBase: 300,
+  targetBase: 320,
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
+  /** Meta de los meses de jefe = meta del mes × esto (rebalanceo v0.5: el bot perfecto aprueba ~50 %). */
+  bossTargetMult: { sat: 1.3, imss: 1.45, auditor: 1.6, dueno: 3 },
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque

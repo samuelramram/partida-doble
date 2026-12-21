@@ -1,5 +1,6 @@
 // Pantalla del cierre (GDD §7.2.2): comodines, meta, la póliza con cuadre en vivo y la mano.
 import { isPuente, type Card } from '../core/cards';
+import { handFolioColors } from '../core/folios';
 import { peekCards, previewHand, type ClosingState, type HandPreview } from '../core/closing';
 import type { RunState } from '../core/run';
 import { ACCOUNTS } from '../data/accounts';
@@ -126,6 +127,9 @@ export function closingView(run: RunState): string {
   const canPlay = playing && preview.eval.ok;
   const canDiscard = playing && closing.discardsLeft > 0 && ids.length >= 1 && ids.length <= BALANCE.discardMax;
   const peek = peekCards(closing);
+  const folios = closing.folios ?? {};
+  const handColors = handFolioColors(closing.hand, folios);
+  const folioFor = (tx?: string) => (tx && folios[tx] ? { ...folios[tx], color: handColors[tx] } : undefined);
   const boss = closing.boss ? BOSSES[closing.boss] : null;
 
   return `
@@ -159,7 +163,12 @@ export function closingView(run: RunState): string {
     <section class="mano" aria-label="Tu mano">
       ${closing.hand
         .map((c, i) =>
-          cardView(c, { selected: selection.has(c.id), hidden: closing.hideAmounts && !selection.has(c.id), key: i + 1 }),
+          cardView(c, {
+            selected: selection.has(c.id),
+            hidden: closing.hideAmounts && !selection.has(c.id),
+            key: i + 1,
+            folio: folioFor(c.txId),
+          }),
         )
         .join('')}
     </section>

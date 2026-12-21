@@ -20,6 +20,7 @@ import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
 import { plantView } from './ui/plant/plantView';
 import { shopView } from './ui/shopView';
+import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
 import { dispatch, getRun, initStore, onChange } from './ui/store';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -39,6 +40,7 @@ function render(run: RunState): void {
     default:
       app.innerHTML = endView(run);
   }
+  reapplySiblingHighlight(app);
 }
 
 function toggleCard(id: string): void {
@@ -74,6 +76,8 @@ function showHelp(): void {
 function walletOnly(f: (w: Wallet) => Wallet): void {
   dispatch((r) => runShop(r, (shop, wallet) => ({ shop, wallet: f(wallet) })));
 }
+
+installSiblingHighlight(app);
 
 app.addEventListener('click', (e) => {
   const target = e.target as HTMLElement;
