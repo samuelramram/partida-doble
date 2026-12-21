@@ -1,7 +1,21 @@
 import './ui/styles.css';
-import { endMonth, leaveShop, nextEjercicio, runDiscard, runPlay, type RunState } from './core/run';
+import { endMonth, leaveShop, nextEjercicio, runDiscard, runPlay, runShop, type RunState } from './core/run';
+import {
+  buyCapacitacion,
+  buyCard,
+  buyJoker,
+  claimBossReward,
+  depurar,
+  moveJoker,
+  rerollShop,
+  sellJoker,
+  type Wallet,
+} from './core/shop';
+import type { PolizaId } from './data/polizas';
 import { closingView, pruneSelection, selection } from './ui/closingView';
-import { endEjercicioView, shopPlaceholderView } from './ui/otherViews';
+import { endView } from './ui/endView';
+import { handlePartidaAction } from './ui/partidaMenu';
+import { shopView } from './ui/shopView';
 import { dispatch, getRun, initStore, onChange } from './ui/store';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -13,10 +27,10 @@ function render(run: RunState): void {
       app.innerHTML = closingView(run);
       break;
     case 'tienda':
-      app.innerHTML = shopPlaceholderView(run);
+      app.innerHTML = shopView(run);
       break;
     default:
-      app.innerHTML = endEjercicioView(run);
+      app.innerHTML = endView(run);
   }
 }
 
@@ -43,12 +57,40 @@ function discard(): void {
   render(getRun());
 }
 
+/** Acción de tienda que solo toca la cartera. */
+function walletOnly(f: (w: Wallet) => Wallet): void {
+  dispatch((r) => runShop(r, (shop, wallet) => ({ shop, wallet: f(wallet) })));
+}
+
 app.addEventListener('click', (e) => {
   const target = e.target as HTMLElement;
   const card = target.closest<HTMLElement>('[data-card]');
   if (card) return toggleCard(card.dataset.card!);
-  const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+  const el = target.closest<HTMLElement>('[data-action]');
+  const action = el?.dataset.action;
+  const arg = el?.dataset.arg ?? '';
+  if (handlePartidaAction(action)) return;
   switch (action) {
+    case 'buy-joker':
+      dispatch((r) => runShop(r, (s, w) => buyJoker(s, w, Number(arg))));
+      return;
+    case 'claim-boss':
+      dispatch((r) => runShop(r, claimBossReward));
+      return;
+    case 'reroll':
+      dispatch((r) => runShop(r, rerollShop));
+      return;
+    case 'buy-card':
+      dispatch((r) => runShop(r, (s, w) => buyCard(s, w, Number(arg))));
+      return;
+    case 'capacitar':
+      return walletOnly((w) => buyCapacitacion(w, arg as PolizaId));
+    case 'depurar':
+      return walletOnly((w) => depurar(w, arg));
+    case 'sell-joker':
+      return walletOnly((w) => sellJoker(w, arg));
+    case 'move-joker':
+      return walletOnly((w) => moveJoker(w, arg, el!.dataset.dir === '1' ? 1 : -1));
     case 'play':
       return play();
     case 'discard':

@@ -28,7 +28,8 @@ Cada bloque: prueba primero (Vitest), luego lógica. Todo `src/core/` es puro y 
 
 ## Estado
 - ✅ Bloques 0–13 (núcleo del cierre, comodines, Capacitación, jefes, tienda, ejercicio encadenado y guardado). 
-- ✅ Bloque 14: UI del cierre jugable (póliza con cuadre en vivo, teclado 1–8/Enter/D/Esc, autoguardado). Tienda y fin de ejercicio son provisionales hasta el bloque 15. `npm run sim` para checar balance.
+- ✅ Bloque 14: UI del cierre jugable (póliza con cuadre en vivo, teclado 1–8/Enter/D/Esc, autoguardado). `npm run sim` para checar balance.
+- ✅ Bloque 15: tienda completa (comprar, reclamar premio del jefe, re-roll, Capacitación, cartas, depuración, vender y reordenar comodines), estados financieros con dictamen y récord, y controles de partida (copiar/pegar código, exportar/importar archivo, partida nueva).
 
 ## Llamadas del builder (todas en `balance.ts`, corregibles)
 - Utilidad al aprobar: base $6 + $2 por mano sin usar + $1 por cada 25 % de excedente sobre la meta (tope +$5). $6 iniciales y tienda de arranque.
