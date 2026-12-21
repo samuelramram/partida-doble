@@ -32,6 +32,7 @@ export function buildTransaction(
   const cards = tpl.lines.map((line, i) =>
     makeCard(`${id}-${i}`, line.account, line.side, parts[line.part], {
       txId: id,
+      txKind: kind,
       ...(opts.linkTx ? { linkTx: opts.linkTx } : {}),
     }),
   );

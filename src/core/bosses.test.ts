@@ -1,3 +1,4 @@
+import { BALANCE } from '../data/balance';
 import { describe, expect, it } from 'vitest';
 import { BOSSES, bossForMonth } from '../data/bosses';
 import { makeCard, makePuente, type Card } from './cards';
@@ -64,8 +65,9 @@ describe('Auditor externo: 3+ cuentas distintas y sin cuenta puente', () => {
 describe('El Dueño: meta ×2 y montos ocultos', () => {
   it('no tiene regla de mano, pero duplica la meta y oculta montos', () => {
     expect(checkBossRule('dueno', buildTransaction('nomina', 'n', 8).cards)).toBeNull();
-    expect(bossTarget(1000, 'dueno')).toBe(2000);
-    expect(bossTarget(1000, 'sat')).toBe(1000);
+    expect(bossTarget(1000, 'dueno')).toBe(Math.round(1000 * BALANCE.bossTargetMult.dueno));
+    expect(bossTarget(1000, 'sat')).toBe(Math.round(1000 * BALANCE.bossTargetMult.sat));
+    expect(BALANCE.bossTargetMult.dueno).toBeGreaterThan(BALANCE.bossTargetMult.sat);
     expect(bossTarget(1000, null)).toBe(1000);
     expect(BOSSES.dueno.hideAmounts).toBe(true);
   });

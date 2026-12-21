@@ -1,6 +1,6 @@
 # PARTIDA DOBLE — Documento de diseño (GDD)
 
-> Nombre de trabajo. Versión 0.3 — 21 dic 2026.
+> Nombre de trabajo. Versión 0.5 (rebalanceo del cierre) — 21 dic 2026.
 > Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
 > Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
 
@@ -333,7 +333,7 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 
 ### 11.3 Jefes: interpretación de reglas (v0.3, llamada del builder)
 - **Mano anulada por un jefe:** vale 0 y gasta la mano, pero no deja Diferencia por aclarar (no descuadró, la rechazaron).
-- **SAT:** una carta de IVA solo vale si en la mano va otra carta **de su misma transacción**.
+- **SAT:** una carta de IVA solo vale si en la mano va otra carta **de su misma transacción** (en el juego: "cada IVA necesita otra carta de su mismo folio").
 - **IMSS (decisión de Samuel):** una mano sin Sueldos **vale la mitad** en vez de anularse, y el mes trae **3 nóminas extra**. Anularla era un muro: obligaba a jugar puras pólizas de nómina chicas.
 - **Auditor:** una mano con cuenta puente se anula.
 - **Licenciado fiscalista:** ignora la regla de mano del jefe en la primera mano (no la meta ×2 del Dueño).
@@ -344,6 +344,14 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Reformas fiscales (pool de 3, se sortean 1–2 por ejercicio):** *IVA al 18 %* (el IVA sale más alto y cada carta de IVA da +5 fichas), *Deducción inmediata* (póliza de compras +20 fichas; adaptada porque aún no hay maquinaria) y *Año electoral* (sin jefe en el mes 3).
 - **Al pasar de ejercicio** (Fase 1, sin planta): $ vuelve a $6, comodines, niveles de Capacitación, mazo base, arrastre y deuda se reinician. Tras una **clausura**, el siguiente ejercicio arranca con **$2 menos** (en Fase 2 será "embargan la máquina más cara").
 - Se guarda el **historial** de ejercicios (cómo terminó, mes alcanzado, meses aprobados, puntos) para la pantalla de estados financieros.
+
+### 11.5b Rebalanceo del cierre (v0.5, pedido de Samuel tras probar)
+- **Robo con lados parejos:** al robar, ningún lado pasa del 60 % de la mano (en 8 cartas, de 3 a 5 cargos). Si la carta de arriba rompería el tope, se toma la primera del otro lado; la cuenta puente no cuenta para ningún lado. `handSideMax`.
+- **Barajado con sesgo de contrapartes:** cada transacción viaja junta en el mazo con probabilidad `partnerBias` (0.33). Así ~50 % de las transacciones quedan completas en 6 cartas seguidas (sin sesgo, ~23 %).
+- **Metas:** `targetBase` pasa de 300 a 320 y los jefes tienen su propio multiplicador de meta en `BALANCE.bossTargetMult` (SAT ×1.3, IMSS ×1.45, Auditor ×1.6, Dueño ×3). Las fichas base siguen siendo Σ cargos: con el robo nuevo el bot ya rebasaba el objetivo, y Σ cargos + Σ abonos (que es 2 × Σ cargos en una mano cuadrada) solo lo habría hecho más fácil.
+- **Simulación (`npm run sim`, 200 ejercicios, bot que juega la mejor mano posible sin descartar):** con el robo viejo el SAT del mes 3 se aprobaba 38 % y la mejor mano era 21 % de la meta. Con el rebalanceo: meses 1–2 ~90 %, jefes 55–65 %, mejor mano típica 32–37 % de la meta en meses normales. El bot es perfecto (revisa todas las combinaciones), así que una persona queda abajo de eso.
+
+- **Folios (pedido de Samuel):** cada carta de un movimiento lleva el folio de su transacción (C compra, V venta, N nómina, M merma, MT mantenimiento, CB cobranza, P pago; numerado por tipo en el orden del mes: C-01, V-03…). Las hermanas comparten el color de los bordes (el izquierdo sigue siendo el lado), sin repetir color dentro de la mano. Al pasar el mouse o el foco por una carta se resaltan sus hermanas.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

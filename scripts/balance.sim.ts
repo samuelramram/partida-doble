@@ -17,7 +17,9 @@ import { Rng } from '../src/core/rng';
 import { scoreHand } from '../src/core/scoring';
 import { buyCapacitacion, buyJoker, claimBossReward, openShop, type Wallet } from '../src/core/shop';
 
-const RUNS = 100;
+const RUNS = Number(process.env.SIM_RUNS ?? 200);
+if (process.env.SIM_ROBO_VIEJO) Object.assign(BALANCE, { partnerBias: 0, handSideMax: 1 }); // comparar contra el robo de Fase 1
+if (process.env.SIM_TUNE) Object.assign(BALANCE, JSON.parse(process.env.SIM_TUNE)); // p. ej. {"targetBase":340}
 const PRIORITY: JokerId[] = [
   'godin20', 'ceroDiferencias', 'conciliacion', 'archivero', 'contadorGeneral',
   'auxiliar', 'cajaChica', 'cobrador', 'proveedor', 'cfdi',
@@ -58,6 +60,7 @@ it('simulación de un ejercicio', () => {
   const approved = Array(13).fill(0);
   const alive = Array(13).fill(0);
   const ratio: number[][] = Array.from({ length: 13 }, () => []);
+  const handRatio: number[][] = Array.from({ length: 13 }, () => []);
 
   for (let seed = 0; seed < RUNS; seed++) {
     const rng = new Rng(seed * 977 + 13);
@@ -78,12 +81,15 @@ it('simulación de un ejercicio', () => {
         cards, target, rngState: rng.int(1, 1e9), idPrefix: `m${mes}`,
         jokers: w.jokers, money: w.money, polizaLevels: w.polizaLevels, boss,
       });
+      void 0;
       while (s.status === 'jugando') {
         let best: string[] | null = null;
         let bp = -1;
+        let any: string[] | null = null;
         const ignore = s.ignoreBossFirstHand && s.history.length === 0;
         for (const sub of subsets(s.hand, 2, 6)) {
           const ev = evaluateHand(sub, s.puenteCap);
+          if (ev.ok && !any) any = sub.map((c) => c.id);
           if (!ev.ok || !ev.balanced) continue;
           const broke = !ignore && checkBossRule(s.boss, sub) !== null;
           const half = s.boss !== null && BOSSES[s.boss].ruleEffect === 'mitad';
@@ -95,7 +101,8 @@ it('simulación de un ejercicio', () => {
             best = sub.map((c) => c.id);
           }
         }
-        if (!best) best = s.hand.slice(0, 2).map((c) => c.id);
+        if (!best) best = any ?? s.hand.slice(0, 2).map((c) => c.id);
+        else handRatio[mes].push(bp / target);
         const r = playHand(s, best);
         s = r.state;
         if (r.score.poliza) usage[r.score.poliza] = (usage[r.score.poliza] ?? 0) + 1;
@@ -120,8 +127,8 @@ it('simulación de un ejercicio', () => {
     console.log(
       `mes ${String(m).padStart(2)} meta ${String(bossTarget(monthTarget(m), boss)).padStart(5)}` +
         ` ${(boss ?? '').padEnd(7)} vivos ${String(alive[m]).padStart(3)}` +
-        ` aprobados ${String(approved[m]).padStart(3)} (${Math.round((100 * approved[m]) / RUNS)} %)` +
-        ` puntaje/meta mediana ${med(ratio[m])}`,
+        ` aprobados ${String(approved[m]).padStart(3)} (${Math.round((100 * approved[m]) / Math.max(1, alive[m]))} % de los vivos)` +
+        ` mes/meta ${med(ratio[m])} mano/meta ${med(handRatio[m])}`,
     );
   }
 }, 600000);

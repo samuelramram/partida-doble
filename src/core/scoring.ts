@@ -56,6 +56,20 @@ const CHECKS: Record<PolizaId, (cards: readonly Card[]) => boolean> = {
     cs.length === 6 && !cs.some(isPuente) && new Set(cs.map((c) => c.account)).size === 6,
 };
 
+/** La póliza de mayor rango que forman las cartas, aunque todavía no cuadren (para la ayuda en vivo). */
+export function polizaShape(cards: readonly Card[]): PolizaId | null {
+  if (cards.length === 0) return null;
+  for (let i = POLIZA_IDS.length - 1; i >= 0; i--) if (CHECKS[POLIZA_IDS[i]](cards)) return POLIZA_IDS[i];
+  return null;
+}
+
+/** Fichas y mult base de un tipo de póliza con sus niveles de Capacitación (sin comodines). */
+export function polizaStats(id: PolizaId, levels: Partial<Record<PolizaId, number>> = {}): { chips: number; mult: number } {
+  const def = POLIZA_BY_ID[id];
+  const lvl = levels[id] ?? 0;
+  return { chips: def.chips + lvl * def.levelChips, mult: def.mult + lvl * def.levelMult };
+}
+
 /** Todas las pólizas que cumple la mano (vacío si no cuadra), de menor a mayor rango. */
 export function detectPolizas(ev: HandEval): PolizaId[] {
   if (!ev.ok || !ev.balanced) return [];

@@ -10,6 +10,15 @@
   --sello: #5a3e8a;
   --pendiente: #b7791f;
   --ok: #2f6b3a;
+  /* bordes de folio: uno por transacción, se turnan (BALANCE.folioColors = 8) */
+  --folio-0: #1b7f79;
+  --folio-1: #c4621a;
+  --folio-2: #a3337a;
+  --folio-3: #6b7a1e;
+  --folio-4: #2a8bbf;
+  --folio-5: #7a5230;
+  --folio-6: #2f8a3e;
+  --folio-7: #8a6d00;
 
   --font: Bahnschrift, 'DIN Alternate', 'DIN 2014', 'Roboto Condensed', 'Arial Narrow', sans-serif;
   --radius-card: 3px;
@@ -409,6 +418,34 @@ button {
   transform: translateY(-14px);
   box-shadow: 0 3px 0 var(--grafito);
 }
+/* folio de transacción: los bordes (menos el izquierdo, que es el lado) llevan el color de la transacción */
+.carta.folio {
+  border-top: 3px solid var(--folio);
+  border-right: 2px solid var(--folio);
+  border-bottom: 2px solid var(--folio);
+}
+.carta .folio-tag {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  padding: 1px 5px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--folio);
+  border-radius: 0 0 0 var(--radius-ui);
+}
+.carta.folio .cuenta {
+  margin-top: 11px;
+}
+.carta.hermana {
+  outline: 3px solid var(--folio);
+  outline-offset: 2px;
+}
+.carta.hermana:not(.sel) {
+  transform: translateY(-5px);
+}
 @media (prefers-reduced-motion: reduce) {
   .carta {
     transition: none;
@@ -709,4 +746,67 @@ button {
 }
 .dialogo::backdrop {
   background: rgb(30 42 51 / 0.35);
+}
+
+/* ---------- tipo de póliza en vivo y ayuda "?" ---------- */
+.dictamen .tipo .camino {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--grafito-suave);
+}
+.dictamen .tipo .mult {
+  color: var(--sello);
+}
+.dictamen .tipo .fichas {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--grafito-suave);
+}
+.dictamen .falta {
+  font-size: 15px;
+}
+.dictamen .falta b {
+  font-size: 18px;
+}
+.btn.ayuda-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.dialogo.ancho {
+  width: min(1100px, 96vw);
+}
+.ayuda-polizas td {
+  vertical-align: top;
+}
+.ayuda-polizas tr.actual {
+  background: rgb(90 62 138 / 0.09);
+  outline: 2px solid var(--sello);
+}
+.ayuda-polizas .ejemplo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mini {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-card);
+  padding: 1px 6px;
+  font-size: 12px;
+  background: var(--ficha);
+  white-space: nowrap;
+}
+.mini.c {
+  color: var(--cargo);
+}
+.mini.a {
+  color: var(--abono);
+}
+.dialogo .nota {
+  margin: 0 0 8px;
+}
+.dialogo form .btn {
+  margin-top: 10px;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { POLIZAS } from '../data/polizas';
 import { makeCard, makePuente } from './cards';
 import { evaluateHand } from './hand';
-import { detectPolizas, scoreHand } from './scoring';
+import { detectPolizas, polizaShape, polizaStats, scoreHand } from './scoring';
 import { buildTransaction } from './transactions';
 
 const score = (cards: Parameters<typeof evaluateHand>[0]) => scoreHand(evaluateHand(cards));
@@ -102,5 +102,32 @@ describe('manos que no puntúan', () => {
   it('descuadrada puntúa 0 y sin póliza', () => {
     const cards = [makeCard('1', 'bancos', 'C', 9), makeCard('2', 'ventas', 'A', 4)];
     expect(score(cards)).toMatchObject({ poliza: null, points: 0 });
+  });
+});
+
+describe('ayuda de pólizas', () => {
+  const card = (i: number, e: (typeof POLIZAS)[number]['example'][number]) =>
+    makeCard(`x${i}`, e.account, e.side, e.amount, { ...(e.tx ? { txId: e.tx } : {}), ...(e.link ? { linkTx: e.link } : {}) });
+
+  it('el ejemplo de cada tipo cuadra y se reconoce como ese tipo', () => {
+    for (const p of POLIZAS) {
+      const cards = p.example.map((e, i) => card(i, e));
+      const found = detectPolizas(evaluateHand(cards, 10));
+      expect(found[found.length - 1], p.id).toBe(p.id);
+      expect(p.rule.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('reconoce la póliza que vas armando aunque todavía no cuadre', () => {
+    expect(polizaShape([])).toBeNull();
+    const venta = buildTransaction('venta', 'v', 20).cards;
+    expect(polizaShape(venta.slice(0, 2))).toBe('simple');
+    expect(polizaShape([...venta, makeCard('b', 'bancos', 'C', 5)])).toBe('ventas');
+    expect(polizaShape([makeCard('s', 'sueldos', 'C', 5), makeCard('b', 'bancos', 'A', 9)])).toBe('egresos');
+  });
+
+  it('fichas y mult de un tipo con sus niveles de Capacitación', () => {
+    expect(polizaStats('ventas')).toEqual({ chips: 15, mult: 3 });
+    expect(polizaStats('ventas', { ventas: 2 })).toEqual({ chips: 55, mult: 7 });
   });
 });
