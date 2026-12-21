@@ -86,4 +86,6 @@ El orden va por dependencias: primero el ritmo, porque todo lo demás se afina s
 | 23 | Eventos | Pedido urgente (aceptar/rechazar), cartón más caro, falta un operador; 2–3 por mes | Aceptar el urgente suma un pedido; rechazarlo no; cada evento cambia sus cartas |
 | 24 | Balance y bot de planta | El bot de la simulación usa perillas y mantenimiento de forma simple; se revisa el % de aprobación del cierre con el mazo nuevo y la duración por mes | Mes 1 ≈10 min a ×3; jefes ~50 % con bot humano |
 
+**Estado:** ✅ 16 (mes 1 en 9.7 min a ×3 con bot humano; mes 6: 12.3, mes 12: 16.0; mazo igual, ~42 cartas en el mes 1; aprobados [79,72,64,74,80,58,86,83,44,90,88,46] %).
+
 Cada bloque trae sus pruebas primero, su migración de guardado cuando cambia la forma del estado, una revisión en Playwright a 1366×768 y su commit.

@@ -34,13 +34,13 @@ describe('planta completa', () => {
     expect(plant.activity.compras).toEqual([]);
   });
 
-  it('el mes 1 con la línea inicial se completa en ~1.5 h', () => {
+  it('el mes 1 con la línea inicial se completa en ~30 min a ×1 (~10 min a ×3, GDD §3.6)', () => {
     const p = started();
     expect(p.orders.reduce((a, o) => a + o.lotes, 0)).toBe(monthLotes(1, 1));
     const { plant, ticks } = runToEnd(p);
     expect(monthDone(plant)).toBe(true);
-    expect(ticks).toBeGreaterThanOrEqual(3600);
-    expect(ticks).toBeLessThanOrEqual(2.2 * 3600);
+    expect(ticks).toBeGreaterThanOrEqual(25 * 60);
+    expect(ticks).toBeLessThanOrEqual(40 * 60);
     expect(plant.activity.ventas.map((v) => v.orderId)).toEqual(p.orders.map((o) => o.id));
     expect(plant.activity.compras.length).toBeGreaterThanOrEqual(3);
   });

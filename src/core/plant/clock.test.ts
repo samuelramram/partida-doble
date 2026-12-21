@@ -12,7 +12,7 @@ describe('reloj de juego (GDD §3.6)', () => {
   it('el mes arranca el día 1 a las 00:00 y avanza gameMinutesPerTick por tick', () => {
     expect(gameClock(0)).toEqual({ day: 1, hour: 0, minute: 0, overtime: false });
     expect(gameClock(10)).toMatchObject({ day: 1, hour: Math.floor((10 * PLANT.gameMinutesPerTick) / 60) });
-    expect(gameClock(TICKS_PER_DAY * 11 + 105)).toMatchObject({ day: 12, overtime: false });
+    expect(gameClock(TICKS_PER_DAY * 11 + Math.floor(TICKS_PER_DAY / 2))).toMatchObject({ day: 12, overtime: false });
   });
 
   it('un mes de 30 días; pasado el día 30 son horas extra, sin castigo', () => {
@@ -20,7 +20,7 @@ describe('reloj de juego (GDD §3.6)', () => {
     expect(gameClock(TICKS_PER_DAY * 30)).toMatchObject({ day: 31, overtime: true });
   });
 
-  it('el mes de la línea inicial cae cerca del día 30 a ×1 (~1.5 h reales)', () => {
+  it('el mes de la línea inicial cae cerca del día 30 (~30 min reales a ×1, ~10 a ×3)', () => {
     let p = started();
     while (!monthDone(p)) p = advancePlant(p, 60).plant;
     const day = gameClock(plantMonthTicks(p)).day;
@@ -74,9 +74,9 @@ describe('estimado de lo que falta', () => {
 
   it('a media producción usa el ritmo real y va bajando', () => {
     let p: Plant = started();
-    p = advancePlant(p, 2400).plant;
+    p = advancePlant(p, 800).plant;
     const a = estimateRemaining(p)!;
-    p = advancePlant(p, 600).plant;
+    p = advancePlant(p, 200).plant;
     const b = estimateRemaining(p)!;
     expect(b.ticks).toBeLessThan(a.ticks);
   });
