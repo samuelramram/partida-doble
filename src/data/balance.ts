@@ -36,9 +36,11 @@ export const BALANCE = {
   uglyPrimes: [7, 11, 13, 17, 19, 23, 29, 31, 37] as readonly number[],
 
   // --- Meta del mes (GDD §5.3) ---
-  targetBase: 300,
+  targetBase: 320,
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
+  /** Meta de los meses de jefe = meta del mes × esto (rebalanceo v0.5: el bot perfecto aprueba ~50 %). */
+  bossTargetMult: { sat: 1.3, imss: 1.45, auditor: 1.6, dueno: 3 },
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque

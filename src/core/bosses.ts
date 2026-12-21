@@ -1,4 +1,5 @@
 // Reglas de los jefes trimestrales (GDD §5.6, §11.3).
+import { BALANCE } from '../data/balance';
 import { BOSSES, type BossId } from '../data/bosses';
 import { isPuente, type Card } from './cards';
 
@@ -28,5 +29,5 @@ export function checkBossRule(boss: BossId | null, cards: readonly Card[]): stri
 }
 
 export function bossTarget(baseTarget: number, boss: BossId | null): number {
-  return boss ? Math.round(baseTarget * (BOSSES[boss].targetMult ?? 1)) : baseTarget;
+  return boss ? Math.round(baseTarget * BALANCE.bossTargetMult[boss]) : baseTarget;
 }
