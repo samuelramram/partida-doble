@@ -3,7 +3,7 @@ import { PLANT } from '../../data/balance';
 import { Rng } from '../rng';
 import { connect, emptyLayout, placeMachine } from './layout';
 import { advancePlant, newPlant, startPlantMonth, type Plant } from './plant';
-import { beltPoints, lotePositions, machineStatus, pointAt } from './view';
+import { beltAt, beltPoints, lotePositions, machineAt, machineStatus, outputPort, pointAt } from './view';
 
 const T0 = 1_700_000_000_000;
 const started = (): Plant => startPlantMonth(newPlant(11, T0), new Rng(4), { ejercicio: 1, mes: 1 });
@@ -89,5 +89,30 @@ describe('geometría de las bandas', () => {
     expect(lotePositions([transit], transit, 0.5)[0]).toBeCloseTo(0.5 / transit);
     // nunca pasan del final
     expect(lotePositions([0], transit, 0.9)).toEqual([1]);
+  });
+});
+
+describe('qué hay bajo el cursor', () => {
+  it('machineAt encuentra la máquina por celda', () => {
+    const p = newPlant(11, T0);
+    const imp = p.layout.machines.find((m) => m.kind === 'impresora')!;
+    expect(machineAt(p.layout, imp.x + 0.5, imp.y + 1.9)?.uid).toBe(imp.uid);
+    expect(machineAt(p.layout, 8.5, 0.5)).toBeNull();
+  });
+
+  it('beltAt encuentra la banda cerca de su trazo', () => {
+    const p = newPlant(11, T0);
+    const b = p.layout.belts[0];
+    const [cx, cy] = b.path[0];
+    expect(beltAt(p.layout, cx + 0.5, cy + 0.55)?.uid).toBe(b.uid);
+    expect(beltAt(p.layout, cx + 0.5, cy - 2)).toBeNull();
+  });
+
+  it('outputPort: la pestaña de salida va al centro del lado derecho, solo si la máquina entrega algo', () => {
+    const p = newPlant(11, T0);
+    const alm = p.layout.machines.find((m) => m.kind === 'almacen')!;
+    const emb = p.layout.machines.find((m) => m.kind === 'embarque')!;
+    expect(outputPort(alm)).toEqual([alm.x + 2, alm.y + 1]);
+    expect(outputPort(emb)).toBeNull();
   });
 });

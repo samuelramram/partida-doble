@@ -73,8 +73,9 @@ function placeError(layout: Layout, kind: MachineKind, x: number, y: number, ign
   return null;
 }
 
-export function canPlace(layout: Layout, kind: MachineKind, x: number, y: number): PlaceError | null {
-  return placeError(layout, kind, x, y);
+/** ¿Cabe aquí? `ignore`: la máquina que se está moviendo (su propio lugar no cuenta como ocupado). */
+export function canPlace(layout: Layout, kind: MachineKind, x: number, y: number, ignore?: string): PlaceError | null {
+  return placeError(layout, kind, x, y, ignore);
 }
 
 export function placeMachine(

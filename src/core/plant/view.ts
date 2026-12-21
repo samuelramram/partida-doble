@@ -2,7 +2,7 @@
 import { PLANT } from '../../data/balance';
 import { MACHINES } from '../../data/machines';
 import { staffedSet } from './crew';
-import { footprint, type Belt, type Cell, type Layout } from './layout';
+import { footprint, type Belt, type Cell, type Layout, type PlacedMachine } from './layout';
 import { openLotes } from './orders';
 import type { Plant } from './plant';
 
@@ -109,4 +109,39 @@ export function pointAt(pts: readonly Point[], f: number): Point {
 export function lotePositions(lotes: readonly number[], transit: number, frac: number): number[] {
   if (transit <= 0) return lotes.map(() => 1);
   return lotes.map((r) => Math.max(0, Math.min(1, 1 - Math.max(0, r - frac) / transit)));
+}
+
+/** Máquina en la posición (x, y) en unidades de celda, o null. */
+export function machineAt(layout: Layout, x: number, y: number): PlacedMachine | null {
+  return (
+    layout.machines.find((m) => {
+      const { w, h } = MACHINES[m.kind];
+      return x >= m.x && x < m.x + w && y >= m.y && y < m.y + h;
+    }) ?? null
+  );
+}
+
+function distToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+
+/** Banda cuyo trazo pasa a menos de `tol` celdas de (x, y), o null. */
+export function beltAt(layout: Layout, x: number, y: number, tol = 0.25): Belt | null {
+  for (const b of layout.belts) {
+    const pts = beltPoints(layout, b);
+    for (let i = 1; i < pts.length; i++) if (distToSegment([x, y], pts[i - 1], pts[i]) <= tol) return b;
+    if (pts.length === 1 && Math.hypot(x - pts[0][0], y - pts[0][1]) <= tol) return b;
+  }
+  return null;
+}
+
+/** Dónde se dibuja la pestaña de salida (centro del lado derecho), o null si la máquina no entrega nada. */
+export function outputPort(m: PlacedMachine): Point | null {
+  const def = MACHINES[m.kind];
+  if (def.output === null) return null;
+  return [m.x + def.w, m.y + def.h / 2];
 }

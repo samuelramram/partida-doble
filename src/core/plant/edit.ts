@@ -18,6 +18,14 @@ export function removePlantMachine(plant: Plant, uid: string): Plant {
   };
 }
 
+/** Quita una máquina de la nave y la regresa al almacén de máquinas (se pagó: no se pierde). */
+export function storePlantMachine(plant: Plant, uid: string): Plant {
+  const m = plant.layout.machines.find((x) => x.uid === uid);
+  if (!m) throw new Error(`No existe la máquina ${uid}`);
+  const p = removePlantMachine(plant, uid);
+  return { ...p, stock: [...p.stock, m.kind] };
+}
+
 export function movePlantMachine(plant: Plant, uid: string, x: number, y: number): { plant: Plant; dropped: number } {
   const { layout, dropped } = moveMachine(plant.layout, uid, x, y);
   return { plant: { ...plant, layout }, dropped };
