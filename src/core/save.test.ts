@@ -170,3 +170,62 @@ describe('versiones del guardado', () => {
     expect(r.notice).toMatch(/respaldo/);
   });
 });
+
+describe('migración v1 → v2: folios para partidas guardadas antes de los folios', () => {
+  /** Un guardado v1 como los de antes: cartas sin txKind y cierre sin folios. */
+  function v1Save(): string {
+    const run = midRun();
+    const json = JSON.parse(serialize(run, 10));
+    const strip = (v: unknown): void => {
+      if (Array.isArray(v)) v.forEach(strip);
+      else if (v && typeof v === 'object') {
+        delete (v as Record<string, unknown>).txKind;
+        Object.values(v).forEach(strip);
+      }
+    };
+    strip(json.run);
+    delete json.run.closing.folios;
+    json.saveVersion = 1;
+    return JSON.stringify(json);
+  }
+
+  it('va en la versión 2', () => {
+    expect(SAVE_VERSION).toBe(2);
+  });
+
+  it('el cierre recupera un folio por transacción y las cartas su tipo', () => {
+    const before = midRun().closing!;
+    const file = deserialize(v1Save());
+    expect(file.migratedFrom).toBe(1);
+    const c = file.run.closing!;
+    const cards = [...c.hand, ...c.drawPile];
+    for (const card of cards) {
+      if (!card.txId) continue;
+      expect(c.folios[card.txId]).toBeDefined();
+      // el tipo deducido es el de verdad, o queda sin tipo si era ambiguo (nunca uno equivocado)
+      const real = [...before.hand, ...before.drawPile].find((x) => x.id === card.id)!.txKind;
+      if (card.txKind) expect(card.txKind).toBe(real);
+    }
+    // la mayoría se reconoce
+    const tx = new Set(cards.filter((x) => x.txId).map((x) => x.txId));
+    const known = [...tx].filter((id) => !c.folios[id!].label.startsWith('T-'));
+    expect(known.length / tx.size).toBeGreaterThan(0.8);
+  });
+
+  it('las hermanas comparten tipo y folio', () => {
+    const c = deserialize(v1Save()).run.closing!;
+    const byTx = new Map<string, Set<string | undefined>>();
+    for (const card of [...c.hand, ...c.drawPile]) {
+      if (!card.txId) continue;
+      if (!byTx.has(card.txId)) byTx.set(card.txId, new Set());
+      byTx.get(card.txId)!.add(card.txKind);
+    }
+    for (const kinds of byTx.values()) expect(kinds.size).toBe(1);
+  });
+
+  it('una partida en la tienda (sin cierre) también migra', () => {
+    const json = JSON.parse(serialize(newRun(3), 0));
+    json.saveVersion = 1;
+    expect(deserialize(JSON.stringify(json)).run.phase).toBe('tienda');
+  });
+});

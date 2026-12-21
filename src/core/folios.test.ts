@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../data/balance';
 import { makeCard, makePuente } from './cards';
-import { assignFolios, folioPrefix, handFolioColors } from './folios';
+import { assignFolios, folioPrefix, handFolioColors, inferTxKind } from './folios';
 import { buildTransaction } from './transactions';
 
 describe('folios de transacción', () => {
@@ -64,5 +64,30 @@ describe('colores de folio en la mano', () => {
 
   it('ignora cartas sin folio', () => {
     expect(handFolioColors([makePuente('p')], {})).toEqual({});
+  });
+});
+
+describe('deducir el tipo de una transacción vieja (guardados sin txKind)', () => {
+  const strip = (kind: Parameters<typeof buildTransaction>[0], linkTx?: string) =>
+    buildTransaction(kind, 'x', 10, linkTx ? { linkTx } : {}).cards.map(({ txKind: _k, ...c }) => c);
+
+  it('con todas sus cartas, cada tipo se reconoce', () => {
+    for (const kind of ['compra', 'venta', 'merma', 'nomina', 'mantenimiento', 'pago'] as const) {
+      expect(inferTxKind(strip(kind))).toBe(kind);
+    }
+    expect(inferTxKind(strip('cobranza', 'v1'))).toBe('cobranza');
+  });
+
+  it('con solo una parte, si nada más encaja, también', () => {
+    expect(inferTxKind(strip('compra').slice(0, 1))).toBe('compra'); // Inventario MP cargo
+    expect(inferTxKind(strip('venta').slice(2))).toBe('venta'); // IVA trasladado
+  });
+
+  it('si encaja en varios tipos, no adivina', () => {
+    expect(inferTxKind([makeCard('a', 'bancos', 'A', 5, { txId: 'x' })])).toBeUndefined();
+  });
+
+  it('una cobranza suelta se reconoce por su liga a la venta', () => {
+    expect(inferTxKind([makeCard('a', 'bancos', 'C', 5, { txId: 'x', linkTx: 'v1' })])).toBe('cobranza');
   });
 });

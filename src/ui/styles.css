@@ -811,11 +811,11 @@ button {
   margin-top: 10px;
 }
 
-/* ---------- versión del build (esquina) ---------- */
+/* ---------- versión del build (esquina superior derecha, arriba de la barra) ---------- */
 .version {
   position: fixed;
-  right: 6px;
-  bottom: 1px;
+  right: 12px;
+  top: 1px;
   font-size: 10px;
   line-height: 1;
   color: var(--grafito-suave);
@@ -825,4 +825,13 @@ button {
 }
 body.en-panico .version {
   display: none; /* en la hoja de Excel no se asoma el juego */
+}
+
+.topbar .menu-btn {
+  align-self: center;
+}
+.menu-partida .partida {
+  flex-direction: column;
+  align-items: stretch;
+  margin: 10px 0 12px;
 }
