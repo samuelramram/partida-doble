@@ -54,10 +54,66 @@ export function carryOver({ played, unplayed, newAclarar }: CarryInput): Card[] 
   return [...pendientes, ...aclarar, ...newAclarar];
 }
 
+export interface PayoutLine {
+  key: 'base' | 'manos' | 'descartes' | 'excedente' | 'intereses';
+  label: string;
+  /** Cuántas manos, descartes, escalones de 25 % o bloques de ahorro (para el texto "3 × $1"). */
+  qty?: number;
+  amount: number;
+}
+
+export interface PayoutInput {
+  score: number;
+  target: number;
+  handsLeft: number;
+  discardsLeft: number;
+  /** Lo ahorrado antes del cobro (para los intereses). */
+  money: number;
+}
+
+const EPS = 1e-9;
+
+/** Desglose del cobro de un mes aprobado (GDD §5.3): solo líneas que pagan algo, en orden fijo. */
+export function monthPayout(input: PayoutInput): { lines: PayoutLine[]; total: number } {
+  const B = BALANCE;
+  const lines: PayoutLine[] = [{ key: 'base', label: 'Utilidad del mes', amount: B.utilidadBase }];
+  if (input.handsLeft > 0) {
+    lines.push({ key: 'manos', label: 'Manos sin usar', qty: input.handsLeft, amount: input.handsLeft * B.utilidadPerHandLeft });
+  }
+  if (input.discardsLeft > 0) {
+    lines.push({
+      key: 'descartes',
+      label: 'Descartes sin usar',
+      qty: input.discardsLeft,
+      amount: input.discardsLeft * B.utilidadPerDiscardLeft,
+    });
+  }
+  const steps = Math.floor((input.score - input.target) / input.target / B.utilidadExcessStep + EPS);
+  if (steps > 0) {
+    lines.push({
+      key: 'excedente',
+      label: `Excedente (cada ${Math.round(B.utilidadExcessStep * 100)} % arriba de la meta)`,
+      qty: steps,
+      amount: Math.min(B.utilidadExcessCap, steps * B.utilidadPerExcessStep),
+    });
+  }
+  const blocks = Math.floor(Math.max(0, input.money) / B.interestStep);
+  if (blocks > 0) {
+    lines.push({
+      key: 'intereses',
+      label: 'Intereses (' + '$1 por cada $' + B.interestStep + ' ahorrados)',
+      qty: blocks,
+      amount: Math.min(B.interestCap, blocks),
+    });
+  }
+  return { lines, total: lines.reduce((a, l) => a + l.amount, 0) };
+}
+
 export interface EconomyInput {
   score: number;
   target: number;
   handsLeft: number;
+  discardsLeft: number;
   money: number;
   debt: number;
   /** Jefe mayor de fin de ejercicio: no vencerlo es clausura. */
@@ -71,9 +127,9 @@ export interface EconomyResult {
   money: number;
   debt: number;
   clausura: boolean;
+  /** Desglose del cobro (vacío si no se aprobó). */
+  payout: PayoutLine[];
 }
-
-const EPS = 1e-9;
 
 export function monthEconomy(input: EconomyInput): EconomyResult {
   const B = BALANCE;
@@ -81,16 +137,11 @@ export function monthEconomy(input: EconomyInput): EconomyResult {
   const approved = input.score >= input.target;
 
   if (approved) {
-    const excess = (input.score - input.target) / input.target;
-    const excessBonus = Math.min(
-      B.utilidadExcessCap,
-      Math.floor(excess / B.utilidadExcessStep + EPS) * B.utilidadPerExcessStep,
-    );
-    const utilidad = B.utilidadBase + input.handsLeft * B.utilidadPerHandLeft + excessBonus;
+    const { lines, total: utilidad } = monthPayout(input);
     const pay = Math.min(debt, utilidad);
     debt -= pay;
     money += utilidad - pay;
-    return { approved, utilidad, multa: 0, money, debt, clausura: debt > B.clausuraDebt };
+    return { approved, utilidad, multa: 0, money, debt, clausura: debt > B.clausuraDebt, payout: lines };
   }
 
   const short = (input.target - input.score) / input.target;
@@ -100,7 +151,7 @@ export function monthEconomy(input: EconomyInput): EconomyResult {
     debt += -money;
     money = 0;
   }
-  return { approved, utilidad: 0, multa, money, debt, clausura: debt > B.clausuraDebt || input.isFinalBoss };
+  return { approved, utilidad: 0, multa, money, debt, clausura: debt > B.clausuraDebt || input.isFinalBoss, payout: [] };
 }
 
 export interface MonthResult extends EconomyResult {
@@ -118,6 +169,12 @@ export function closeMonth(
     unplayed: [...state.drawPile, ...state.hand, ...state.discarded],
     newAclarar: state.newAclarar,
   });
-  const eco = monthEconomy({ score: state.score, target: state.target, handsLeft: state.handsLeft, ...ctx });
+  const eco = monthEconomy({
+    score: state.score,
+    target: state.target,
+    handsLeft: state.handsLeft,
+    discardsLeft: state.discardsLeft,
+    ...ctx,
+  });
   return { ...eco, carry, jokers: onMonthEnd(state.jokers, { approved: eco.approved }) };
 }

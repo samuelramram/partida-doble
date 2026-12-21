@@ -4,7 +4,7 @@ import { PLANT } from '../../data/balance';
 import { MACHINE_KINDS, type MachineKind } from '../../data/machines';
 import type { TxKind } from '../../data/transactions';
 import type { MonthRef } from '../fakeMonth';
-import { buildTransaction, sumSide, type Transaction } from '../transactions';
+import { buildTransaction, roundAmount, sumSide, type Transaction } from '../transactions';
 
 export interface MonthActivity {
   /** Lotes de cartón de cada compra del almacén. */
@@ -34,8 +34,10 @@ export function plantMonthTransactions(
   opts: { ivaRate?: number; extra?: Partial<Record<TxKind, number>> } = {},
 ): Transaction[] {
   const txs: Transaction[] = [];
+  // Pagos y cobranzas llevan el total exacto de su compra o venta; lo demás va en montos redondos (5 a 30).
   const add = (kind: TxKind, base: number, linkTx?: string): Transaction => {
-    const tx = buildTransaction(kind, `e${ref.ejercicio}m${ref.mes}t${txs.length}`, base, {
+    const amount = kind === 'pago' || kind === 'cobranza' ? base : roundAmount(base);
+    const tx = buildTransaction(kind, `e${ref.ejercicio}m${ref.mes}t${txs.length}`, amount, {
       ivaRate: opts.ivaRate,
       ...(linkTx ? { linkTx } : {}),
     });

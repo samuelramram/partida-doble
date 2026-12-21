@@ -37,6 +37,8 @@ export interface ShopState {
   rerollCost: number;
   /** Comodín raro gratis por vencer al jefe (null si no hay o ya se reclamó). */
   bossReward: JokerId | null;
+  /** Al iniciar el ejercicio: comodines comunes para elegir 1 gratis (vacío si no toca o ya se eligió). */
+  starterPicks: JokerId[];
   rngState: number;
 }
 
@@ -69,9 +71,14 @@ function offersFor(ids: JokerId[]): JokerOffer[] {
   return ids.map((id) => ({ id, price: JOKERS[id].price, sold: false }));
 }
 
-export function openShop(rngState: number, wallet: Wallet, ctx: { bossBeaten: boolean }): ShopState {
+export function openShop(rngState: number, wallet: Wallet, ctx: { bossBeaten: boolean; starter?: boolean }): ShopState {
   const rng = rngFrom(rngState);
-  const jokerIds = drawJokers(rng, wallet.jokers, BALANCE.shopJokerOffers);
+  const starterPicks = ctx.starter
+    ? rng
+        .shuffle(JOKER_IDS.filter((id) => JOKERS[id].rarity === 'comun' && !wallet.jokers.some((j) => j.id === id)))
+        .slice(0, BALANCE.starterPicks)
+    : [];
+  const jokerIds = drawJokers(rng, wallet.jokers, BALANCE.shopJokerOffers, starterPicks);
   const cardKeys = rng.shuffle(SHOP_CARD_KEYS).slice(0, BALANCE.shopCardOffers);
   let bossReward: JokerId | null = null;
   if (ctx.bossBeaten) {
@@ -85,6 +92,7 @@ export function openShop(rngState: number, wallet: Wallet, ctx: { bossBeaten: bo
     cardOffers: cardKeys.map((key) => ({ key, sold: false })),
     rerollCost: BALANCE.rerollBase,
     bossReward,
+    starterPicks,
     rngState: rng.state,
   };
 }
@@ -117,6 +125,12 @@ export function claimBossReward(shop: ShopState, wallet: Wallet): ShopResult {
   return { shop: { ...shop, bossReward: null }, wallet: addJoker(wallet, shop.bossReward) };
 }
 
+/** Comodín de arranque: uno de los ofrecidos, gratis; los otros se van. */
+export function claimStarter(shop: ShopState, wallet: Wallet, id: JokerId): ShopResult {
+  if (!(shop.starterPicks ?? []).includes(id)) throw new Error('Ese comodín no está en la elección de arranque');
+  return { shop: { ...shop, starterPicks: [] }, wallet: addJoker(wallet, id) };
+}
+
 export function sellJoker(wallet: Wallet, uid: string): Wallet {
   const j = wallet.jokers.find((x) => x.uid === uid);
   if (!j) throw new Error('Ese comodín no está');
@@ -130,7 +144,10 @@ export function sellJoker(wallet: Wallet, uid: string): Wallet {
 export function rerollShop(shop: ShopState, wallet: Wallet): ShopResult {
   const w = pay(wallet, shop.rerollCost);
   const rng = rngFrom(shop.rngState);
-  const ids = drawJokers(rng, wallet.jokers, BALANCE.shopJokerOffers, shop.bossReward ? [shop.bossReward] : []);
+  const ids = drawJokers(rng, wallet.jokers, BALANCE.shopJokerOffers, [
+    ...(shop.bossReward ? [shop.bossReward] : []),
+    ...(shop.starterPicks ?? []),
+  ]);
   return {
     shop: { ...shop, jokerOffers: offersFor(ids), rerollCost: shop.rerollCost + BALANCE.rerollStep, rngState: rng.state },
     wallet: w,

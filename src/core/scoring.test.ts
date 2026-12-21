@@ -38,20 +38,20 @@ describe('detección de pólizas', () => {
   });
 
   it('póliza de compras', () => {
-    const compra = buildTransaction('compra', 'k', 10).cards; // 10 + 2 = 12
-    expect(score(compra)).toMatchObject({ poliza: 'compras', points: (12 + 10) * 3 });
+    const compra = buildTransaction('compra', 'k', 10).cards; // 10 + 1 = 11
+    expect(score(compra)).toMatchObject({ poliza: 'compras', points: (11 + 10) * 3 });
   });
 
   it('póliza de ventas', () => {
-    const venta = buildTransaction('venta', 'v', 20).cards; // C 23
-    expect(score(venta)).toMatchObject({ poliza: 'ventas', points: (23 + 15) * 3 });
+    const venta = buildTransaction('venta', 'v', 20).cards; // C 22
+    expect(score(venta)).toMatchObject({ poliza: 'ventas', points: (22 + 15) * 3 });
   });
 
   it('ciclo completo: venta y SU cobranza', () => {
     const venta = buildTransaction('venta', 'v1', 20).cards;
-    const cob = buildTransaction('cobranza', 'c1', 23, { linkTx: 'v1' }).cards;
-    const hand = [...venta, ...cob]; // C: 23 + 23 = 46
-    expect(score(hand)).toMatchObject({ poliza: 'ciclo', sumCargos: 46, points: (46 + 25) * 5 });
+    const cob = buildTransaction('cobranza', 'c1', 22, { linkTx: 'v1' }).cards;
+    const hand = [...venta, ...cob]; // C: 22 + 22 = 44
+    expect(score(hand)).toMatchObject({ poliza: 'ciclo', sumCargos: 44, points: (44 + 25) * 5 });
   });
 
   it('venta + cobranza de OTRA venta no es ciclo completo', () => {

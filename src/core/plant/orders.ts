@@ -2,6 +2,7 @@
 import { PLANT } from '../../data/balance';
 import { CLIENT_NAMES } from '../../data/people';
 import type { Rng } from '../rng';
+import { roundAmount } from '../transactions';
 
 export interface Order {
   id: string;
@@ -39,7 +40,7 @@ export function generateOrders(rng: Rng, mes: number, ejercicio: number, idPrefi
     client: clients[i % clients.length],
     lotes,
     shipped: 0,
-    base: Math.min(34, Math.max(8, Math.round(lotes * PLANT.precioPorLote))),
+    base: roundAmount(lotes * PLANT.precioPorLote),
   }));
 }
 

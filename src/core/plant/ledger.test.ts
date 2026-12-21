@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLANT } from '../../data/balance';
-import { sumSide } from '../transactions';
+import { roundAmount, sumSide } from '../transactions';
+import { TX_TEMPLATES } from '../../data/transactions';
 import { emptyActivity, plantMonthTransactions, type MonthActivity } from './ledger';
 
 const ref = { ejercicio: 1, mes: 2 };
@@ -36,15 +37,15 @@ describe('libro de la planta', () => {
   it('la merma se agrupa por máquina y se parte si se pasa del tope', () => {
     const txs = plantMonthTransactions(act({ merma: { impresora: 3, pegadora: 9 } }), ref);
     const mermas = txs.filter((t) => t.kind === 'merma').map((t) => sumSide(t.cards, 'C'));
-    // impresora 3×2 = 6; pegadora 9×4 = 36 ⇒ 30 + 6
-    expect(mermas).toEqual([6, 30, 6]);
+    // impresora 3×2 = 6 ⇒ 5; pegadora 9×4 = 36 ⇒ 30 + 6 ⇒ 30 + 5 (montos redondos)
+    expect(mermas).toEqual([5, 30, 5]);
   });
 
   it('la nómina sale por quincena con el total de operadores; sin operadores no hay', () => {
     const txs = plantMonthTransactions(act({ operadores: 3 }), ref);
     const nominas = txs.filter((t) => t.kind === 'nomina');
     expect(nominas).toHaveLength(PLANT.nominasPorMes);
-    expect(sumSide(nominas[0].cards, 'C')).toBe(3 * PLANT.sueldoOperador);
+    expect(sumSide(nominas[0].cards, 'C')).toBe(roundAmount(3 * PLANT.sueldoOperador));
     expect(plantMonthTransactions(act({ operadores: 0 }), ref)).toEqual([]);
   });
 
@@ -73,5 +74,24 @@ describe('libro de la planta', () => {
     }
     expect(new Set(txs.map((t) => t.id)).size).toBe(txs.length);
     expect(txs[0].id).toBe('e1m2t0');
+  });
+
+  it('montos redondos como el generador: base en múltiplos de 5 entre 5 y 30, IVA de 1 a 3', () => {
+    const txs = plantMonthTransactions(
+      act({ compras: [20, 13], ventas: [{ orderId: 'a', base: 33 }, { orderId: 'b', base: 12 }], merma: { impresora: 1, pegadora: 3 }, operadores: 4 }),
+      ref,
+    );
+    for (const t of txs) {
+      if (t.kind === 'pago' || t.kind === 'cobranza') continue; // llevan el total de su compra o venta
+      t.cards.forEach((c, j) => {
+        const part = TX_TEMPLATES[t.kind].lines[j].part;
+        if (part === 'iva') expect([1, 2, 3]).toContain(c.amount);
+        else if (part === 'base' || !TX_TEMPLATES[t.kind].withIva) {
+          expect(c.amount % 5).toBe(0);
+          expect(c.amount).toBeGreaterThanOrEqual(5);
+          expect(c.amount).toBeLessThanOrEqual(30);
+        }
+      });
+    }
   });
 });

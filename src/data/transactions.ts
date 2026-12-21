@@ -24,7 +24,7 @@ export type LinePart = 'base' | 'iva' | 'total';
 export interface TxTemplate {
   name: string;
   withIva: boolean;
-  /** Rango del monto base al generar al azar (con IVA, el total no pasa de 40). */
+  /** Rango del monto base al generar al azar; se redondea a múltiplos de `amountStep` (5 a 30). */
   baseRange: readonly [number, number];
   lines: readonly { account: AccountId; side: 'C' | 'A'; part: LinePart }[];
 }
@@ -43,7 +43,7 @@ export const TX_TEMPLATES: Record<TxKind, TxTemplate> = {
   venta: {
     name: 'Embarque de pedido',
     withIva: true,
-    baseRange: [8, 34],
+    baseRange: [10, 30],
     lines: [
       { account: 'clientes', side: 'C', part: 'total' },
       { account: 'ventas', side: 'A', part: 'base' },
@@ -53,7 +53,7 @@ export const TX_TEMPLATES: Record<TxKind, TxTemplate> = {
   merma: {
     name: 'Merma',
     withIva: false,
-    baseRange: [2, 8],
+    baseRange: [5, 10],
     lines: [
       { account: 'costoMerma', side: 'C', part: 'total' },
       { account: 'inventarioMP', side: 'A', part: 'total' },
@@ -71,7 +71,7 @@ export const TX_TEMPLATES: Record<TxKind, TxTemplate> = {
   mantenimiento: {
     name: 'Reparación de falla',
     withIva: false,
-    baseRange: [2, 8],
+    baseRange: [5, 10],
     lines: [
       { account: 'mantenimiento', side: 'C', part: 'total' },
       { account: 'bancos', side: 'A', part: 'total' },
@@ -80,7 +80,7 @@ export const TX_TEMPLATES: Record<TxKind, TxTemplate> = {
   cobranza: {
     name: 'Cobranza',
     withIva: false,
-    baseRange: [8, 40],
+    baseRange: [10, 30],
     lines: [
       { account: 'bancos', side: 'C', part: 'total' },
       { account: 'clientes', side: 'A', part: 'total' },
@@ -89,7 +89,7 @@ export const TX_TEMPLATES: Record<TxKind, TxTemplate> = {
   pago: {
     name: 'Pago a proveedor',
     withIva: false,
-    baseRange: [5, 35],
+    baseRange: [5, 30],
     lines: [
       { account: 'proveedores', side: 'C', part: 'total' },
       { account: 'bancos', side: 'A', part: 'total' },

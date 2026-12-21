@@ -6,6 +6,14 @@ export const BALANCE = {
   // --- Montos de cartas (GDD §1 anti-objetivos: enteros chicos, "miles") ---
   amountMin: 1,
   amountMax: 40,
+  /** Montos base redondos (pedido de Samuel: el cierre se sentía "muy de sumar"). */
+  amountStep: 5,
+  /** Tope del monto base redondo (las cartas con IVA suman hasta 33). */
+  amountBaseMax: 30,
+  /** Cartas de IVA de 1 a 3: IVA = ⌈base × tasa ÷ ivaCardDivisor⌉ (al 16 %: ⌈base ÷ 10⌉). */
+  ivaCardMin: 1,
+  ivaCardMax: 3,
+  ivaCardDivisor: 1.6,
   ivaRate: 0.16,
 
   // --- Mano (GDD §5.1) ---
@@ -40,13 +48,17 @@ export const BALANCE = {
 
   // --- Meta del mes (GDD §5.3) ---
   targetBase: 320,
+  /** Meta del mes 1 (pedido de Samuel: 320 apretaba sin comodines); del mes 2 en adelante sigue la curva de targetBase. */
+  firstMonthTarget: 250,
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
-  /** Meta de los meses de jefe = meta del mes × esto (rebalanceo v0.5: el bot perfecto aprueba ~50 %). */
-  bossTargetMult: { sat: 1.3, imss: 1.45, auditor: 1.6, dueno: 3 },
+  /** Meta de los meses de jefe = meta del mes × esto (afinado con el bot humano de `npm run sim`: jefes ~50 %). */
+  bossTargetMult: { sat: 1.5, imss: 1.8, auditor: 1.45, dueno: 4 },
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
+  /** Al iniciar cada ejercicio eliges 1 de estos comodines comunes gratis. */
+  starterPicks: 3,
   capacitacionPrice: 3,
   reformsPerEjercicio: [1, 2] as readonly [number, number],
   clausuraStartPenalty: 2, // tras una clausura, el siguiente ejercicio arranca con $2 menos
@@ -62,11 +74,16 @@ export const BALANCE = {
   rarityWeights: { comun: 3, rara: 1 },
 
   // --- Economía de fin de mes (llamadas del builder, docs/PLAN-fase1.md) ---
+  // Cobro al aprobar (GDD §5.3, pantalla estilo Balatro; valores pedidos por Samuel)
   utilidadBase: 6,
-  utilidadPerHandLeft: 2,
+  utilidadPerHandLeft: 1,
+  utilidadPerDiscardLeft: 1,
   utilidadPerExcessStep: 1,
   utilidadExcessStep: 0.25, // +$1 por cada 25 % sobre la meta
   utilidadExcessCap: 5,
+  /** Intereses: +$1 por cada interestStep ahorrados al cerrar, con tope. */
+  interestStep: 5,
+  interestCap: 5,
   multaBase: 5,
   multaPerShortStep: 1,
   multaShortStep: 0.2, // +$1 por cada 20 % que faltó
@@ -93,10 +110,8 @@ export const BALANCE = {
 
 /** Meta de puntos para un mes (1–12) de un ejercicio (1, 2, 3…). */
 export function monthTarget(mes: number, ejercicio = 1): number {
-  const raw =
-    BALANCE.targetBase *
-    BALANCE.targetMonthGrowth ** (mes - 1) *
-    BALANCE.targetEjercicioGrowth ** (ejercicio - 1);
+  const base = mes === 1 ? BALANCE.firstMonthTarget : BALANCE.targetBase * BALANCE.targetMonthGrowth ** (mes - 1);
+  const raw = base * BALANCE.targetEjercicioGrowth ** (ejercicio - 1);
   return Math.round(raw / 10) * 10;
 }
 
@@ -124,7 +139,7 @@ export const PLANT = {
   ordersPerMonth: [2, 4] as readonly [number, number],
   orderLotesMin: 5,
   orderLotesMax: 13,
-  /** Precio de venta sin IVA por lote, en miles (13 lotes ≈ 33: el total con IVA no pasa de 40). */
+  /** Precio de venta sin IVA por lote, en miles; el pedido se redondea a múltiplos de 5 (5 a 30). */
   precioPorLote: 2.5,
 
   // --- Libro de la planta (GDD §4): cómo lo que pasó en piso se vuelve cartas ---

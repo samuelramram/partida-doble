@@ -9,12 +9,14 @@ import { JOKERS, type JokerId } from '../src/data/jokers';
 import type { PolizaId } from '../src/data/polizas';
 import { checkBossRule } from '../src/core/bosses';
 import { evaluateHand } from '../src/core/hand';
-import { advanceRun, endMonth, leaveShop, newRun, runPlay, runShop, type RunState } from '../src/core/run';
+import { advanceRun, endMonth, leaveShop, newRun, runDiscard, runPlay, runShop, type RunState } from '../src/core/run';
 import { monthDone } from '../src/core/plant/plant';
 import { scoreHand } from '../src/core/scoring';
-import { buyCapacitacion, buyJoker, claimBossReward } from '../src/core/shop';
+import { buyCapacitacion, buyJoker, claimBossReward, claimStarter } from '../src/core/shop';
+import { humanTurn } from './bots';
 
 const RUNS = Number(process.env.SIM_RUNS ?? 200);
+const HUMANO = process.env.SIM_BOT === 'humano';
 // Probar perillas sin editar balance.ts, p. ej. SIM_PLANT='{"compraLotes":20,"cartonPorLote":1}'
 if (process.env.SIM_PLANT) Object.assign(PLANT, JSON.parse(process.env.SIM_PLANT));
 if (process.env.SIM_TUNE) Object.assign(BALANCE, JSON.parse(process.env.SIM_TUNE));
@@ -43,6 +45,10 @@ function shopping(run: RunState, usage: Record<string, number>): RunState {
   return runShop(run, (shop0, w0) => {
     let shop = shop0;
     let w = w0;
+    if (shop.starterPicks?.length) {
+      const rank = (id: JokerId) => (PRIORITY.includes(id) ? PRIORITY.indexOf(id) : 99);
+      ({ shop, wallet: w } = claimStarter(shop, w, [...shop.starterPicks].sort((a, b) => rank(a) - rank(b))[0]));
+    }
     if (shop.bossReward && w.jokers.length < BALANCE.jokerSlots) ({ shop, wallet: w } = claimBossReward(shop, w));
     const order = shop.jokerOffers
       .map((o, i) => ({ o, i }))
@@ -111,6 +117,17 @@ it('simulación con la planta', () => {
       deck[mes].push(c.hand.length + c.drawPile.length);
       aclarar[mes].push([...c.hand, ...c.drawPile].filter((x) => x.origin === 'aclarar').length);
       targets[mes].push(c.target);
+      while (HUMANO && run.closing!.status === 'jugando') {
+        const t = humanTurn(run.closing!);
+        if ('discard' in t) {
+          run = runDiscard(run, t.discard);
+          continue;
+        }
+        const before = run.closing!.history.length;
+        run = runPlay(run, t.play);
+        const last = run.closing!.history[before];
+        if (last?.score.poliza) usage[last.score.poliza] = (usage[last.score.poliza] ?? 0) + 1;
+      }
       while (run.closing!.status === 'jugando') {
         const { ids, points } = bestHand(run);
         if (points > 0) handRatio[mes].push(points / run.closing!.target);
@@ -133,7 +150,8 @@ it('simulación con la planta', () => {
     const y = [...x].sort((a, b) => a - b);
     return y.length ? y[Math.floor((y.length - 1) * p)].toFixed(0) : '-';
   };
-  console.log(`Simulación con planta: ${RUNS} ejercicios (línea inicial, bot sin descartes)`);
+  console.log(`Simulación con planta: ${RUNS} ejercicios (línea inicial, ${HUMANO ? 'bot humano' : 'bot perfecto sin descartes'})`);
+  console.log('PLANTA PCT ' + JSON.stringify(Array.from({ length: 12 }, (_, i) => Math.round((100 * approved[i + 1]) / Math.max(1, alive[i + 1])))));
   for (let k = 1; k <= 12; k++) {
     console.log(
       `mes ${String(k).padStart(2)} meta ${med(targets[k], 0).padStart(5)} vivos ${String(alive[k]).padStart(3)}` +
