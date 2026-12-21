@@ -69,3 +69,21 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 
 ## Fuera de la Fase 2 (Fase 3)
 Fallas, eventos con 🔴, niveles de máquina, caja premium y barnizadora, rasgos de operador, crédito con intereses.
+
+## Planta activa (v0.7, GDD §3) — propuesta, pendiente de OK de Samuel
+
+El orden va por dependencias: primero el ritmo, porque todo lo demás se afina sobre él; luego lo rápido que ya da algo que hacer; al final lo más grande (cola con setups).
+
+| # | Bloque | Qué entra | Prueba clave |
+|---|---|---|---|
+| 16 | Ritmo ÷3 | Ciclos, bandas y tiempos de la planta a un tercio; 1 tick = 24 min de juego; la simulación de balance reporta minutos a ×3 | Línea inicial: mes 1 en ~1,800 ticks (≈10 min a ×3); el mazo no cambia de tamaño |
+| 17 | Comprar y contratar en caliente | `runBuyMachine` / `runHireOperator` en planta (y al verla desde tienda o cierre); sección "Comprar" en el panel de la planta | Comprar en planta descuenta $ y deja la máquina por colocar; sin $ no deja |
+| 18 | Traslado de operadores | Reasignar tarda 1 h de juego, sin operador en ninguna de las dos máquinas | Durante el traslado las dos máquinas se paran; después trabaja la nueva |
+| 19 | Perilla de ritmo | Cuidadoso / Normal / Forzado por máquina (ciclo, merma, desgaste); selector en el panel de la máquina y marca en la nave | Forzado termina antes y merma más (con semilla fija); el mazo trae más cartas de merma |
+| 20 | Desgaste y mantenimiento preventivo | Desgaste 0–100 % que sube la merma; botón "Mantenimiento" (para ~4 h de juego y genera carta chica) | Con mantenimiento a tiempo, menos merma en el mes; la carta aparece en el mazo |
+| 21 | Fallas | Atasco, tinta mal, descalibrada según desgaste; atender con clic dispara el correctivo (más largo, carta más grande); 🔴 en título, aviso y marca en la nave | Ignorar una falla no rompe nada al instante; atenderla la quita; determinista con semilla |
+| 22 | Tipos de caja, fechas y cola | 3 tipos de caja, fecha compromiso, cola reordenable (arrastrar y ↑/↓), setups por cambio de pedido o tipo; lotes etiquetados con su pedido | Agrupar por tipo ahorra setups; entregar tarde genera "Descuento por retraso" ligado a su venta |
+| 23 | Eventos | Pedido urgente (aceptar/rechazar), cartón más caro, falta un operador; 2–3 por mes | Aceptar el urgente suma un pedido; rechazarlo no; cada evento cambia sus cartas |
+| 24 | Balance y bot de planta | El bot de la simulación usa perillas y mantenimiento de forma simple; se revisa el % de aprobación del cierre con el mazo nuevo y la duración por mes | Mes 1 ≈10 min a ×3; jefes ~50 % con bot humano |
+
+Cada bloque trae sus pruebas primero, su migración de guardado cuando cambia la forma del estado, una revisión en Playwright a 1366×768 y su commit.
