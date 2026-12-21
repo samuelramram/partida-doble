@@ -1,7 +1,8 @@
 // Guardado (GDD §8): JSON versionado, autoguardado con respaldo y código "Copiar/Pegar partida".
+import { newPlant } from './plant/plant';
 import type { RunState } from './run';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'partida-doble:save';
 export const BACKUP_KEY = 'partida-doble:save:prev';
 const CODE_PREFIX = 'PD1.';
@@ -24,7 +25,14 @@ export interface KeyValueStore {
  * Migraciones: MIGRATIONS[n] convierte un guardado de la versión n a la n+1.
  * Cuando cambie la forma de RunState, sube SAVE_VERSION y agrega aquí la migración.
  */
-const MIGRATIONS: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {};
+const MIGRATIONS: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {
+  // v1 → v2 (Fase 2): llega la planta. Las partidas de la Fase 1 reciben la línea inicial.
+  1: (file) => {
+    const run = (file.run ?? {}) as Record<string, unknown>;
+    const seed = ((Number(run.seed) || 1) ^ 0x5f3759df) >>> 0 || 1;
+    return { ...file, run: { ...run, plant: newPlant(seed, Number(file.savedAt) || 0) } };
+  },
+};
 
 export function serialize(run: RunState, now: number): string {
   const file: SaveFile = { saveVersion: SAVE_VERSION, savedAt: now, run };
@@ -40,7 +48,10 @@ function looksLikeRun(run: unknown): run is RunState {
     typeof r.mes === 'number' &&
     typeof r.phase === 'string' &&
     !!r.wallet &&
-    typeof r.wallet === 'object'
+    typeof r.wallet === 'object' &&
+    !!r.plant &&
+    typeof r.plant === 'object' &&
+    Array.isArray((r.plant as Record<string, unknown>).orders)
   );
 }
 

@@ -104,3 +104,28 @@ describe('Copiar / Pegar partida (código de texto)', () => {
     await expect(importCode('PD1.AAAA')).rejects.toThrow();
   });
 });
+
+describe('migraciones', () => {
+  it('va en la versión 2 (con planta)', () => {
+    expect(SAVE_VERSION).toBe(2);
+  });
+
+  it('una partida de la Fase 1 (v1) carga con la línea inicial y sigue donde iba', () => {
+    const run = newRun(2027);
+    const { plant: _drop, ...v1run } = run;
+    const v1 = JSON.stringify({ saveVersion: 1, savedAt: 123_000, run: v1run });
+    const file = deserialize(v1);
+    expect(file.saveVersion).toBe(2);
+    expect(file.run.phase).toBe('tienda');
+    expect(file.run.wallet).toEqual(run.wallet);
+    expect(file.run.plant.layout.machines.map((m) => m.kind)).toEqual(['almacen', 'impresora', 'suajadora', 'pegadora', 'embarque']);
+    expect(file.run.plant.updatedAt).toBe(123_000);
+    expect(file.run.plant.orders).toEqual([]);
+  });
+
+  it('una v2 sin planta no pasa', () => {
+    const { plant: _drop, ...broken } = newRun(1);
+    expect(() => deserialize(JSON.stringify({ saveVersion: 2, savedAt: 0, run: broken }))).toThrow();
+  });
+});
+
