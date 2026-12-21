@@ -39,12 +39,18 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 | 14 | UI construir: colocar/mover/quitar, conectar arrastrando, asignar operador, panel de máquina | `ui/plant/` | todo con mouse |
 | 15 | Integración UI: navegación planta ↔ cierre ↔ tienda, resumen "Mientras no estabas…", progreso en el título de la pestaña, hoja "Producción" en modo pánico | `ui/` | run completa jugable de punta a punta |
 
+## Estado
+- ✅ Bloques 0–11: núcleo de la planta (catálogo, cuadrícula, bandas con ruteo, simulación, operadores, pedidos, libro, avance offline), integración con la run (fase `planta`, mazo real, planta persistente, embargo), tienda de máquinas y operadores, guardado v2 con migración.
+- ✅ Extra (pedido de Samuel): en el cierre, el tipo de póliza y lo que falta se ven en vivo; botón "?" con los 7 tipos y un ejemplo de cada uno.
+- ⏳ Bloque 12 (balance con mazo real) y bloques 13–15 (UI de la planta). Mientras, la fase `planta` tiene una vista provisional con el avance de pedidos.
+
 ## Llamadas del builder (corregibles, en `balance.ts`)
 - **Línea inicial** gratis: Almacén MP → Impresora → Suajadora → Pegadora → Embarque, ya conectada, con 3 operadores.
 - **Almacén MP y Embarque no llevan operador** (son puntos de entrada y salida); Impresora, Suajadora y Pegadora sí.
 - **Unidad de producción = lote de 1,000 cajas** para que la simulación sea barata; los montos contables se escalan a 1–40.
 - El Almacén compra cartón solo cuando baja de un mínimo (cada compra = una transacción de compra).
 - Nómina: una transacción por quincena con el total de operadores. Cobranza: cada venta se cobra un rato después (cartas ligadas, como en la Fase 1).
+- **Embargo tras clausura:** se llevan la máquina más cara **que tenga repuesto**; si no hay repetidas, se aplica el castigo de $2 de la Fase 1 (quitar la única impresora dejaría la planta sin poder terminar meses). Por lo mismo, no se puede quitar la única máquina de un tipo.
 - Sincronización en la nube (Supabase, GDD §8) queda **fuera** de esta fase; sigue Copiar/Pegar partida.
 
 ## Fuera de la Fase 2 (Fase 3)
