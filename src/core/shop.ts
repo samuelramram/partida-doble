@@ -168,3 +168,14 @@ export function depurar(wallet: Wallet, cardId: string): Wallet {
     carry: w.carry.filter((c) => c.id !== cardId),
   };
 }
+
+/** Cambia el orden de un comodín (se aplican de izquierda a derecha). Gratis. */
+export function moveJoker(wallet: Wallet, uid: string, dir: -1 | 1): Wallet {
+  const i = wallet.jokers.findIndex((j) => j.uid === uid);
+  if (i < 0) throw new Error('Ese comodín no está');
+  const k = i + dir;
+  if (k < 0 || k >= wallet.jokers.length) return wallet;
+  const jokers = [...wallet.jokers];
+  [jokers[i], jokers[k]] = [jokers[k], jokers[i]];
+  return { ...wallet, jokers };
+}

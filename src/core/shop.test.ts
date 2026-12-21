@@ -12,6 +12,7 @@ import {
   buyJoker,
   claimBossReward,
   depurar,
+  moveJoker,
   openShop,
   rerollShop,
   sellJoker,
@@ -146,5 +147,20 @@ describe('cartas permanentes y depuración', () => {
     const w2 = depurar(w1, 'base-capital');
     expect(w2.baseDeck.map((c) => c.id)).not.toContain('base-capital');
     expect(() => depurar(w2, 'no-existe')).toThrow();
+  });
+});
+
+describe('reordenar comodines', () => {
+  const three = () => wallet({ jokers: [newJoker('auxiliar', 'a'), newJoker('cfdi', 'b'), newJoker('godin20', 'c')] });
+
+  it('mueve a la izquierda o derecha', () => {
+    expect(moveJoker(three(), 'b', -1).jokers.map((j) => j.uid)).toEqual(['b', 'a', 'c']);
+    expect(moveJoker(three(), 'b', 1).jokers.map((j) => j.uid)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('en la orilla no hace nada; uid ajeno truena', () => {
+    expect(moveJoker(three(), 'a', -1).jokers.map((j) => j.uid)).toEqual(['a', 'b', 'c']);
+    expect(moveJoker(three(), 'c', 1).jokers.map((j) => j.uid)).toEqual(['a', 'b', 'c']);
+    expect(() => moveJoker(three(), 'z', 1)).toThrow();
   });
 });
