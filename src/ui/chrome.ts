@@ -4,13 +4,11 @@ import type { RunState } from '../core/run';
 import { BALANCE } from '../data/balance';
 import { BOSSES } from '../data/bosses';
 import { JOKERS } from '../data/jokers';
+import { MESES } from '../data/months';
 import { REFORMS } from '../data/reforms';
 import { esc, money } from './html';
 
-export const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
+export { MESES };
 
 /** El ejercicio 1 es 2027 (GDD §6.1). */
 export function anio(ejercicio: number): number {

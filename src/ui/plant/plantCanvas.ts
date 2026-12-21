@@ -1,6 +1,6 @@
 // La nave en Canvas 2D (GDD §7.1): plano de 16×10, máquinas con barra de ciclo y lotes que avanzan por las bandas.
 // La simulación da un tick por segundo; aquí se interpola entre ticks para que el movimiento se vea suave.
-import { machineStatus, beltPoints, lotePositions, outputPort, pointAt, type MachineState, type Point } from '../../core/plant/view';
+import { machineStatus, beltPoints, lotePositions, outputPort, pointAt, STATE_TEXT, type MachineState, type Point } from '../../core/plant/view';
 import type { EditorOverlay } from './plantEditor';
 import type { Plant } from '../../core/plant/plant';
 import { PLANT } from '../../data/balance';
@@ -19,13 +19,7 @@ export const ITEM_COLORS: Record<Item, string> = {
   caja: '#2f6b3a',
 };
 
-export const STATE_TEXT: Record<MachineState, string> = {
-  trabajando: 'Trabajando',
-  sinOperador: 'Sin operador',
-  esperando: 'Esperando material',
-  salidaLlena: 'Salida llena',
-  sinPedidos: 'Sin pedidos',
-};
+export { STATE_TEXT };
 
 const INK = {
   grafito: '#1e2a33',

@@ -106,6 +106,8 @@ export const PLANT = {
   gridH: 10,
   /** Tope del progreso offline (GDD §3.5): 16 h. */
   offlineCapTicks: 16 * 3600,
+  /** "Mientras no estabas…" sale solo si estuviste fuera al menos esto (5 min de planta). */
+  awaySummaryMinTicks: 5 * 60,
   startingOperators: 3,
   operatorPrice: 4,
   /** Segundos que tarda un lote en avanzar una celda de banda. */

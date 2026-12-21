@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { panicSheets, panicTitle, type Sheet } from './panicSheet';
-import { leaveShop, newRun, runUntilCierre, type RunState } from './run';
+import { advanceRun, leaveShop, newRun, runUntilCierre, type RunState } from './run';
 import { newJoker } from './jokers';
 
 const toCierre = (r: RunState) => runUntilCierre(leaveShop(r, 0));
@@ -19,8 +19,30 @@ describe('título de la pestaña en modo pánico', () => {
 });
 
 describe('hojas del modo pánico', () => {
-  it('tiene Conciliación, Resumen y Personal', () => {
-    expect(panicSheets(newRun(7)).map((s) => s.name)).toEqual(['Conciliación', 'Resumen', 'Personal']);
+  it('tiene Conciliación, Producción, Resumen y Personal', () => {
+    expect(panicSheets(newRun(7)).map((s) => s.name)).toEqual(['Conciliación', 'Producción', 'Resumen', 'Personal']);
+  });
+
+  it('Producción lista pedidos con fórmula de faltante y avance, y las máquinas con su estado', () => {
+    const run = advanceRun(leaveShop(newRun(7), 0), 30 * 60 * 1000).run;
+    const s = sheet(run, 'Producción');
+    expect(s.rows[0].map((c) => c.v)).toEqual(['Pedido', 'Cliente', 'Lotes', 'Embarcados', 'Faltan', 'Avance']);
+    const orders = run.plant.orders;
+    orders.forEach((o, i) => {
+      const row = s.rows[i + 1];
+      expect(row.map((c) => c.v)).toEqual([o.id, o.client, o.lotes, o.shipped, o.lotes - o.shipped, `${Math.floor((o.shipped / o.lotes) * 100)} %`]);
+      expect(row[4].f).toBe(`=C${i + 2}-D${i + 2}`);
+    });
+    const tot = rowOf(s, 'Total');
+    expect(tot[2]).toMatchObject({ v: orders.reduce((a, o) => a + o.lotes, 0), f: `=SUMA(C2:C${orders.length + 1})` });
+    const head = s.rows.findIndex((r) => r[0]?.v === 'Máquina');
+    expect(s.rows[head].map((c) => c.v)).toEqual(['Máquina', 'Estado', 'Operador', 'Entrada', 'Salida']);
+    expect(s.rows.slice(head + 1, head + 1 + run.plant.layout.machines.length).map((r) => r[0].v)).toContain('Impresora offset');
+    expect(rowOf(s, 'Impresora offset')[2].v).not.toBe('');
+  });
+
+  it('Producción sin pedidos dice que no hay', () => {
+    expect(sheet(newRun(7), 'Producción').rows[1][0].v).toBe('Sin pedidos este mes');
   });
 
   it('en el cierre, Conciliación lista la mano con totales reales y fórmulas', () => {

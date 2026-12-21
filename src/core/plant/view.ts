@@ -8,6 +8,14 @@ import type { Plant } from './plant';
 
 export type MachineState = 'trabajando' | 'sinOperador' | 'esperando' | 'salidaLlena' | 'sinPedidos';
 
+export const STATE_TEXT: Record<MachineState, string> = {
+  trabajando: 'Trabajando',
+  sinOperador: 'Sin operador',
+  esperando: 'Esperando material',
+  salidaLlena: 'Salida llena',
+  sinPedidos: 'Sin pedidos',
+};
+
 export interface MachineStatus {
   state: MachineState;
   /** Avance del ciclo en curso, de 0 a 1 (0 si está parada). */
