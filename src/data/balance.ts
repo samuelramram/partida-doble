@@ -49,8 +49,8 @@ export const BALANCE = {
   firstMonthTarget: 250,
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
-  /** Meta de los meses de jefe = meta del mes × esto (rebalanceo v0.5: el bot perfecto aprueba ~50 %). */
-  bossTargetMult: { sat: 1.3, imss: 1.45, auditor: 1.6, dueno: 3 },
+  /** Meta de los meses de jefe = meta del mes × esto (afinado con el bot humano de `npm run sim`: jefes ~50 %). */
+  bossTargetMult: { sat: 1.5, imss: 1.8, auditor: 1.45, dueno: 4 },
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
