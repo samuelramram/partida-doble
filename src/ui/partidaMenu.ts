@@ -11,8 +11,22 @@ export function partidaMenu(): string {
       <button type="button" class="btn chico" data-action="paste-code">Pegar partida</button>
       <button type="button" class="btn chico" data-action="export-file">Exportar archivo</button>
       <button type="button" class="btn chico" data-action="import-file">Importar archivo</button>
-      <button type="button" class="btn chico" data-action="new-run">Partida nueva</button>
+      <button type="button" class="btn chico" data-action="new-run">Nueva partida</button>
     </div>`;
+}
+
+/** Menú de la partida en un diálogo: se abre desde la barra superior en cualquier pantalla. */
+export function openPartidaMenu(): void {
+  const d = openDialog(`
+    <h3>Partida</h3>
+    ${partidaMenu()}
+    <form method="dialog"><button class="btn">Cerrar</button></form>`, 'menu-partida');
+  d.addEventListener('click', (e) => {
+    const action = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (!action) return;
+    d.close();
+    handlePartidaAction(action);
+  });
 }
 
 async function copyCode(): Promise<void> {
@@ -86,7 +100,7 @@ function importFile(): void {
 }
 
 function newRun(): void {
-  if (window.confirm('¿Empezar una partida nueva? La actual se pierde si no la copiaste o exportaste.')) startNewRun();
+  if (window.confirm('¿Empezar una nueva partida? La actual se pierde si no la copiaste o exportaste.')) startNewRun();
 }
 
 /** Atiende las acciones del menú; regresa true si era suya. */
@@ -106,6 +120,9 @@ export function handlePartidaAction(action: string | undefined): boolean {
       return true;
     case 'new-run':
       newRun();
+      return true;
+    case 'open-menu':
+      openPartidaMenu();
       return true;
     default:
       return false;
