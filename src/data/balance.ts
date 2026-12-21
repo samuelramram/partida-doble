@@ -5,6 +5,12 @@ export const BALANCE = {
   // --- Montos de cartas (GDD §1 anti-objetivos: enteros chicos, "miles") ---
   amountMin: 1,
   amountMax: 40,
+  /** Montos base redondos (pedido de Samuel: el cierre se sentía "muy de sumar"). */
+  amountStep: 5,
+  /** Cartas de IVA de 1 a 3: IVA = ⌈base × tasa ÷ ivaCardDivisor⌉ (al 16 %: ⌈base ÷ 10⌉). */
+  ivaCardMin: 1,
+  ivaCardMax: 3,
+  ivaCardDivisor: 1.6,
   ivaRate: 0.16,
 
   // --- Mano (GDD §5.1) ---

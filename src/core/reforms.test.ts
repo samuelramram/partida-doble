@@ -33,14 +33,14 @@ describe('IVA al 18 %', () => {
   it('sube la tasa de IVA de las transacciones', () => {
     expect(reformIvaRate([])).toBe(0.16);
     expect(reformIvaRate(['iva18'])).toBe(0.18);
-    expect(buildTransaction('compra', 'k', 20, { ivaRate: 0.18 }).cards[1].amount).toBe(4);
-    expect(buildTransaction('compra', 'k', 20).cards[1].amount).toBe(3);
+    expect(buildTransaction('compra', 'k', 20, { ivaRate: 0.18 }).cards[1].amount).toBe(3);
+    expect(buildTransaction('compra', 'k', 20).cards[1].amount).toBe(2);
   });
 
   it('cada carta de IVA en una mano válida da +5 fichas', () => {
-    const compra = buildTransaction('compra', 'k', 10).cards; // (12 + 10) × 3 = 66
+    const compra = buildTransaction('compra', 'k', 10).cards; // (11 + 10) × 3 = 63
     const r = scoreHand(evaluateHand(compra), { jokers: [], money: 0, bonuses: reformBonuses(['iva18']) });
-    expect(r.points).toBe((12 + 10 + 5) * 3);
+    expect(r.points).toBe((11 + 10 + 5) * 3);
   });
 });
 
@@ -48,7 +48,7 @@ describe('Deducción inmediata', () => {
   it('la póliza de compras da +20 fichas', () => {
     const compra = buildTransaction('compra', 'k', 10).cards;
     const bonuses = reformBonuses(['deduccion']);
-    expect(scoreHand(evaluateHand(compra), { jokers: [], money: 0, bonuses }).points).toBe((12 + 10 + 20) * 3);
+    expect(scoreHand(evaluateHand(compra), { jokers: [], money: 0, bonuses }).points).toBe((11 + 10 + 20) * 3);
     const nomina = buildTransaction('nomina', 'n', 8).cards;
     expect(scoreHand(evaluateHand(nomina), { jokers: [], money: 0, bonuses }).points).toBe(26);
   });

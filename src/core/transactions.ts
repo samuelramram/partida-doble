@@ -11,8 +11,10 @@ export interface Transaction {
   linkTx?: string;
 }
 
+/** Carta de IVA: de 1 a 3 para que la suma no estorbe (al 16 %: ⌈base ÷ 10⌉; al 18 % sube un escalón antes). */
 export function ivaOf(base: number, rate: number = BALANCE.ivaRate): number {
-  return Math.max(1, Math.round(base * rate));
+  const raw = Math.ceil((base * rate) / BALANCE.ivaCardDivisor - 1e-9);
+  return Math.min(BALANCE.ivaCardMax, Math.max(BALANCE.ivaCardMin, raw));
 }
 
 /** Suma de montos de un lado. Ignora cartas sin lado (cuenta puente). */
@@ -41,5 +43,6 @@ export function buildTransaction(
 
 export function randomTransaction(rng: Rng, kind: TxKind, id: string, opts: { ivaRate?: number } = {}): Transaction {
   const [min, max] = TX_TEMPLATES[kind].baseRange;
-  return buildTransaction(kind, id, rng.int(min, max), opts);
+  const step = BALANCE.amountStep;
+  return buildTransaction(kind, id, rng.int(Math.ceil(min / step), Math.floor(max / step)) * step, opts);
 }
