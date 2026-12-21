@@ -826,3 +826,104 @@ button {
 body.en-panico .version {
   display: none; /* en la hoja de Excel no se asoma el juego */
 }
+
+/* ---------- planta ---------- */
+.planta {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+#nave {
+  display: block;
+  flex: none;
+  box-shadow: 0 2px 0 var(--renglon);
+}
+.planta-panel {
+  flex: 1;
+  min-width: 0;
+  max-height: 560px;
+  overflow: auto;
+  padding: 10px 14px 12px;
+  background: var(--ficha);
+  border: 1px solid var(--grafito);
+  border-radius: var(--radius-ui);
+  font-size: 13px;
+}
+.planta-panel h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--grafito);
+}
+.planta-panel h3:first-child {
+  margin-top: 0;
+}
+.planta-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.planta-panel .avance-total {
+  margin: 0 0 4px;
+}
+.planta-panel .barra {
+  height: 5px;
+  background: var(--renglon);
+}
+.planta-panel .barra span {
+  display: block;
+  height: 100%;
+  background: var(--cargo);
+}
+.planta-panel .barra.total {
+  height: 8px;
+  margin-bottom: 8px;
+}
+.pedido {
+  padding: 4px 0 5px;
+  border-bottom: 1px solid var(--renglon);
+}
+.pedido-fila {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+.pedido.listo .barra span {
+  background: var(--ok);
+}
+.pedido.listo b::after {
+  content: ' ✓';
+  color: var(--ok);
+}
+.planta-panel .nota {
+  margin: 6px 0 0;
+  color: var(--grafito-suave);
+  font-size: 12px;
+}
+.planta-panel .vacio {
+  color: var(--grafito-suave);
+}
+.operadores li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--renglon);
+}
+.operadores .libre {
+  color: var(--pendiente);
+  font-weight: 700;
+}
+.leyenda {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+}
+.leyenda .muestra {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}

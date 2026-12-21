@@ -18,7 +18,8 @@ import { initFavicon, installPanicKeys } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
 import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
-import { plantView } from './ui/plant/plantView';
+import { PlantScene } from './ui/plant/plantCanvas';
+import { plantPanel, plantView } from './ui/plant/plantView';
 import { shopView } from './ui/shopView';
 import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
@@ -26,8 +27,27 @@ import { dispatch, getRun, initStore, onChange } from './ui/store';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
+let scene: PlantScene | null = null;
+
+/** La planta: el canvas se monta una vez y luego solo se le pasa el estado nuevo (y se repinta el panel). */
+function renderPlant(run: RunState): void {
+  const panel = app.querySelector<HTMLElement>('#planta-panel');
+  if (scene?.alive && panel) {
+    scene.setPlant(run.plant);
+    panel.innerHTML = plantPanel(run);
+    return;
+  }
+  scene?.destroy();
+  app.innerHTML = plantView(run);
+  scene = new PlantScene(app.querySelector<HTMLCanvasElement>('#nave')!, run.plant);
+}
+
 function render(run: RunState): void {
   pruneSelection(run.closing);
+  if (run.phase !== 'planta' && scene) {
+    scene.destroy();
+    scene = null;
+  }
   switch (run.phase) {
     case 'cierre':
       app.innerHTML = closingView(run);
@@ -36,7 +56,7 @@ function render(run: RunState): void {
       app.innerHTML = shopView(run);
       break;
     case 'planta':
-      app.innerHTML = plantView(run);
+      renderPlant(run);
       break;
     default:
       app.innerHTML = endView(run);
