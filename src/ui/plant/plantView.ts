@@ -11,7 +11,13 @@ import { partidaMenu } from '../partidaMenu';
 import { CANVAS_H, CANVAS_W, ITEM_COLORS, STATE_TEXT } from './plantCanvas';
 import type { PlantSelection } from './plantEditor';
 
-export function plantView(run: RunState): string {
+/** `back`: texto del botón para regresar a la tienda o al cierre cuando solo estás viendo la planta. */
+export function plantView(run: RunState, back: string | null = null): string {
+  const foot = back
+    ? `${partidaMenu()}<span class="spacer"></span>
+       <span class="siguiente">${run.phase === 'cierre' ? 'La planta espera el cierre: no corre hasta el siguiente mes.' : 'La planta arranca al salir de la tienda.'}</span>
+       <button type="button" class="btn primario" data-action="plant-back">${esc(back)}</button>`
+    : partidaMenu();
   return `
     ${topbar(run)}
     <section class="planta">
@@ -19,7 +25,7 @@ export function plantView(run: RunState): string {
         aria-label="Plano de la planta: máquinas y bandas"></canvas>
       <aside class="planta-panel" id="planta-panel">${plantPanel(run, null, null)}</aside>
     </section>
-    <footer class="pie">${partidaMenu()}</footer>`;
+    <footer class="pie">${foot}</footer>`;
 }
 
 export function plantPanel(run: RunState, sel: PlantSelection, placing: number | null): string {

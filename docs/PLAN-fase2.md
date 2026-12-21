@@ -54,7 +54,7 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
   Los minutos suben porque los pedidos crecen +2 lotes por mes y el bot no amplía la planta: un jugador que agrega máquinas los baja. Las cartas por aclarar se acumulan (~23 en el mes 12) igual que con el generador falso de la Fase 1 (~20): el bot nunca las juega. Samuel decidió dejarlo así.
 - ✅ Bloque 13: la nave en Canvas 2D (máquinas con estado, buffers y barra de ciclo; lotes que avanzan por las bandas, interpolados entre ticks; topado a 30 fps y en pausa con la pestaña oculta) con panel de pedidos y operadores.
 - ✅ Bloque 14: construir con el mouse. Clic selecciona máquina o banda (panel con estado, ciclo, merma, operador y bandas); arrastrar mueve, con sombra verde o roja; jalar el triángulo de salida hasta otra máquina conecta; "Guardar en bodega" regresa la máquina a "Por colocar" (bloqueado si es la única de su tipo); colocar desde bodega con sombra; Esc cancela.
-- ⏳ Bloque 15: navegación planta ↔ cierre ↔ tienda, "Mientras no estabas…", avance en el título de la pestaña y hoja de pánico de Producción.
+- ✅ Bloque 15: la tienda vende máquinas y contrata operadores; "Ver planta" desde la tienda y el cierre (ahí colocas lo comprado; la planta no corre fuera de su fase); al embarcar el último lote te quedas viendo la planta con "Ir al cierre"; resumen "Mientras no estabas…" al abrir o volver a la pestaña (desde 5 min fuera; con el pánico puesto espera a que lo quites); título `63 % · Partida Doble` / `🔴 1 · Partida Doble`; hoja "Producción" en el pánico, que se refresca sola.
 
 ## Llamadas del builder (corregibles, en `balance.ts`)
 - **Línea inicial** gratis: Almacén MP → Impresora → Suajadora → Pegadora → Embarque, ya conectada, con 3 operadores.
