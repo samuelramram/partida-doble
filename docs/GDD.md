@@ -1,6 +1,6 @@
 # PARTIDA DOBLE — Documento de diseño (GDD)
 
-> Nombre de trabajo. Versión 0.3 — 21 dic 2026.
+> Nombre de trabajo. Versión 0.4 — 21 dic 2026.
 > Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
 > Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
 
@@ -344,6 +344,14 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Reformas fiscales (pool de 3, se sortean 1–2 por ejercicio):** *IVA al 18 %* (el IVA sale más alto y cada carta de IVA da +5 fichas), *Deducción inmediata* (póliza de compras +20 fichas; adaptada porque aún no hay maquinaria) y *Año electoral* (sin jefe en el mes 3).
 - **Al pasar de ejercicio** (Fase 1, sin planta): $ vuelve a $6, comodines, niveles de Capacitación, mazo base, arrastre y deuda se reinician. Tras una **clausura**, el siguiente ejercicio arranca con **$2 menos** (en Fase 2 será "embargan la máquina más cara").
 - Se guarda el **historial** de ejercicios (cómo terminó, mes alcanzado, meses aprobados, puntos) para la pantalla de estados financieros.
+
+### 11.5 Planta en Fase 2 (v0.4, decisiones de Samuel)
+- **Bandas = conexiones dibujadas:** se arrastra de la salida de una máquina a la entrada de otra y la ruta se traza sola por la cuadrícula. La distancia cuenta como tiempo de tránsito y las bandas no se cruzan. (Reemplaza "banda celda por celda" de §3.1.)
+- **Ritmo:** el primer mes con la línea inicial tarda **~1.5 h** reales (no 3–4 h como decía §3.5); una planta optimizada baja a ~30 min.
+- **La operación no gasta $:** compras, nómina y demás solo generan cartas para el cierre. El $ entra por cierres aprobados y se gasta en la tienda.
+- **Solo PC:** se diseña para 1366×768; en el celular se puede abrir y ver, sin pulir el táctil.
+- **Loop del mes:** Tienda → Planta → (último pedido embarcado) → Cierre → Tienda. La planta espera quieta al cierre.
+- Plan de trabajo: `docs/PLAN-fase2.md`.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.
