@@ -37,8 +37,9 @@ describe('simulación de la planta', () => {
     staffed.delete(uidOf('pegadora'));
     const r = runTicks(newRuntime(layout, 1), layout, { staffed, demand: Infinity }, 5000, sinMerma);
     expect(count(r.events, 'embarcado')).toBe(0);
-    for (const m of Object.values(r.runtime.machines)) {
-      expect(m.in).toBeLessThanOrEqual(PLANT.bufferSize);
+    for (const [uid, m] of Object.entries(r.runtime.machines)) {
+      // el almacén guarda la compra completa; los demás buffers topan en bufferSize
+      expect(m.in).toBeLessThanOrEqual(uid === uidOf('almacen') ? PLANT.compraLotes : PLANT.bufferSize);
       expect(m.out).toBeLessThanOrEqual(PLANT.bufferSize);
     }
     expect(r.runtime.machines[uidOf('pegadora')].in).toBe(PLANT.bufferSize);

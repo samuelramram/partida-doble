@@ -225,3 +225,14 @@ describe('la planta dentro de la run', () => {
     expect(() => runBuyMachine(leaveShop(rich, 0), 'pegadora')).toThrow();
   });
 });
+
+describe('tamaño del mazo de la planta (bloque 12)', () => {
+  it('con la línea inicial, el mazo del mes 1 queda entre 34 y 50 cartas', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const c = toCierre(newRun(seed)).closing!;
+      const n = c.hand.length + c.drawPile.length;
+      expect(n).toBeGreaterThanOrEqual(34);
+      expect(n).toBeLessThanOrEqual(50);
+    }
+  });
+});

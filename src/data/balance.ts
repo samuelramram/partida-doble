@@ -113,7 +113,7 @@ export const PLANT = {
   /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
   bufferSize: 4,
   /** Lotes de cartón que compra el almacén cada vez que se queda sin nada. */
-  compraLotes: 10,
+  compraLotes: 20, // bloque 12: de 10 a 20 para que el mazo del mes quede en ~40 cartas (con 10 salían ~55)
 
   // --- Pedidos (GDD §3.4): 1 lote = 1,000 cajas ---
   lotesBase: 28, // carga del mes 1: ~1.5 h con la línea inicial
@@ -126,7 +126,7 @@ export const PLANT = {
   precioPorLote: 2.5,
 
   // --- Libro de la planta (GDD §4): cómo lo que pasó en piso se vuelve cartas ---
-  cartonPorLote: 2, // compra de 10 lotes = 20 + IVA
+  cartonPorLote: 1, // compra de 20 lotes = 20 + IVA (mismos montos que antes, la mitad de compras y pagos)
   /** Lo que se pierde por lote mermado según en qué máquina se cayó (más adelante en la línea, más valor). */
   mermaCosto: { almacen: 0, impresora: 2, suajadora: 3, pegadora: 4, embarque: 0 } as Readonly<Record<MachineKind, number>>,
   sueldoOperador: 3, // por quincena

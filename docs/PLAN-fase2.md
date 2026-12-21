@@ -42,7 +42,17 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 ## Estado
 - ✅ Bloques 0–11: núcleo de la planta (catálogo, cuadrícula, bandas con ruteo, simulación, operadores, pedidos, libro, avance offline), integración con la run (fase `planta`, mazo real, planta persistente, embargo), tienda de máquinas y operadores, guardado v2 con migración.
 - ✅ Extra (pedido de Samuel): en el cierre, el tipo de póliza y lo que falta se ven en vivo; botón "?" con los 7 tipos y un ejemplo de cada uno.
-- ⏳ Bloque 12 (balance con mazo real) y bloques 13–15 (UI de la planta). Mientras, la fase `planta` tiene una vista provisional con el avance de pedidos.
+- ✅ Extra (pedido de Samuel): rebalanceo del cierre (robo parejo, sesgo de contrapartes, metas por jefe) y folios por transacción. Salió antes a main (PR #3).
+- ✅ Bloque 12: `scripts/plant.sim.ts` (corre con `npm run sim`) juega ejercicios completos por el flujo real con la línea inicial. Con compras de 10 lotes el mazo del mes 1 traía ~55 cartas (6 compras + 5 pagos); se cambió a compras de 20 lotes con 1 de cartón por lote (mismos montos, la mitad de compras y pagos). Curva con 200 ejercicios, mediana:
+
+  | Mes | 1 | 2 | 3 | 6 (IMSS) | 9 (Auditor) | 12 (Dueño) |
+  |---|---|---|---|---|---|---|
+  | Minutos de planta | 88 | 87 | 93 | 110 | 127 | 144 |
+  | Cartas en el mazo | 42 | 45 | 49 | 63 | 69 | 74 |
+  | Aprobados (bot) | 89 % | 81 % | 73 % | 61 % | 57 % | 72 % |
+
+  Los minutos suben porque los pedidos crecen +2 lotes por mes y el bot no amplía la planta: un jugador que agrega máquinas los baja. Las cartas por aclarar se acumulan (~23 en el mes 12) igual que con el generador falso de la Fase 1 (~20): el bot nunca las juega. Queda como pregunta para Samuel.
+- ⏳ Bloques 13–15 (UI de la planta). Mientras, la fase `planta` tiene una vista provisional con el avance de pedidos.
 
 ## Llamadas del builder (corregibles, en `balance.ts`)
 - **Línea inicial** gratis: Almacén MP → Impresora → Suajadora → Pegadora → Embarque, ya conectada, con 3 operadores.

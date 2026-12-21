@@ -361,6 +361,10 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 
 - **Folios (pedido de Samuel):** cada carta de un movimiento lleva el folio de su transacción (C compra, V venta, N nómina, M merma, MT mantenimiento, CB cobranza, P pago; numerado por tipo en el orden del mes: C-01, V-03…). Las hermanas comparten el color de los bordes (el izquierdo sigue siendo el lado), sin repetir color dentro de la mano. Al pasar el mouse o el foco por una carta se resaltan sus hermanas.
 
+### 11.7 Balance con el mazo real de la planta (v0.5, llamada del builder, bloque 12)
+- El almacén compra **20 lotes** a la vez con **1 de cartón por lote** (antes 10 y 2): mismos montos por carta, la mitad de compras y pagos. Así el mazo del mes 1 queda en ~42 cartas en lugar de ~55.
+- Con la línea inicial, el mes 1 tarda ~88 min y el 12 ~144 min (los pedidos crecen); ampliar la planta lo baja. Detalle en `docs/PLAN-fase2.md`.
+
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.
 - Fórmulas de velocidad/merma y valores finos de balance (en `balance.ts`).

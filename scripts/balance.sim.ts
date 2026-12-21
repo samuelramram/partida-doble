@@ -61,6 +61,8 @@ it('simulación de un ejercicio', () => {
   const alive = Array(13).fill(0);
   const ratio: number[][] = Array.from({ length: 13 }, () => []);
   const handRatio: number[][] = Array.from({ length: 13 }, () => []);
+  const aclarar: number[][] = Array.from({ length: 13 }, () => []);
+  const deckN: number[][] = Array.from({ length: 13 }, () => []);
 
   for (let seed = 0; seed < RUNS; seed++) {
     const rng = new Rng(seed * 977 + 13);
@@ -81,7 +83,8 @@ it('simulación de un ejercicio', () => {
         cards, target, rngState: rng.int(1, 1e9), idPrefix: `m${mes}`,
         jokers: w.jokers, money: w.money, polizaLevels: w.polizaLevels, boss,
       });
-      void 0;
+      aclarar[mes].push(cards.filter((c) => c.origin === 'aclarar').length);
+      deckN[mes].push(cards.length);
       while (s.status === 'jugando') {
         let best: string[] | null = null;
         let bp = -1;
@@ -128,7 +131,7 @@ it('simulación de un ejercicio', () => {
       `mes ${String(m).padStart(2)} meta ${String(bossTarget(monthTarget(m), boss)).padStart(5)}` +
         ` ${(boss ?? '').padEnd(7)} vivos ${String(alive[m]).padStart(3)}` +
         ` aprobados ${String(approved[m]).padStart(3)} (${Math.round((100 * approved[m]) / Math.max(1, alive[m]))} % de los vivos)` +
-        ` mes/meta ${med(ratio[m])} mano/meta ${med(handRatio[m])}`,
+        ` mes/meta ${med(ratio[m])} mano/meta ${med(handRatio[m])} cartas ${med(deckN[m])} aclarar ${med(aclarar[m])}`,
     );
   }
 }, 600000);
