@@ -7,7 +7,9 @@ import {
   deserialize,
   exportCode,
   importCode,
+  INCOMPATIBLE_KEY,
   loadFromStorage,
+  openSave,
   saveToStorage,
   serialize,
   type KeyValueStore,
@@ -100,5 +102,71 @@ describe('Copiar / Pegar partida (código de texto)', () => {
     await expect(importCode('hola')).rejects.toThrow();
     await expect(importCode('PD1.@@@')).rejects.toThrow();
     await expect(importCode('PD1.AAAA')).rejects.toThrow();
+  });
+});
+
+describe('versiones del guardado', () => {
+  // Una migración de prueba: la "versión 0" guardaba la partida en `partida` en vez de `run`.
+  const opts = {
+    version: 1,
+    migrations: { 0: (f: Record<string, unknown>) => ({ ...f, run: f.partida }) },
+  };
+  const v0 = (run = newRun(7)) => JSON.stringify({ saveVersion: 0, savedAt: 9, partida: run });
+
+  it('migra un guardado viejo y dice de qué versión venía', () => {
+    const file = deserialize(v0(), opts);
+    expect(file.saveVersion).toBe(1);
+    expect(file.migratedFrom).toBe(0);
+    expect(file.run.seed).toBe(7);
+  });
+
+  it('un guardado de la versión actual no trae migratedFrom', () => {
+    expect(deserialize(serialize(newRun(1), 0)).migratedFrom).toBeUndefined();
+  });
+
+  it('sin migración para su versión, el error lo dice', () => {
+    expect(() => deserialize(v0(), { version: 1, migrations: {} })).toThrow(/versión 0/);
+  });
+
+  it('openSave avisa cuando migró la partida', () => {
+    const kv = memoryStore();
+    kv.data.set(SAVE_KEY, v0());
+    const r = openSave(kv, opts);
+    expect(r.file?.run.seed).toBe(7);
+    expect(r.notice).toMatch(/versión 0.*1|actualic/i);
+  });
+
+  it('openSave sin guardado: nada que avisar', () => {
+    expect(openSave(memoryStore())).toEqual({ file: null, notice: null });
+  });
+
+  it('un guardado de una versión más nueva no se pierde: se aparta antes de seguir y se avisa', () => {
+    const kv = memoryStore();
+    kv.data.set(BACKUP_KEY, serialize(newRun(1), 1));
+    const future = JSON.stringify({ saveVersion: SAVE_VERSION + 1, savedAt: 2, run: newRun(2) });
+    kv.data.set(SAVE_KEY, future);
+    const r = openSave(kv);
+    expect(kv.data.get(INCOMPATIBLE_KEY)).toBe(future);
+    expect(r.file?.run.seed).toBe(1); // cayó al respaldo
+    expect(r.notice).toMatch(/más nueva/);
+  });
+
+  it('un guardado dañado sin respaldo: se aparta y se avisa que arranca de cero', () => {
+    const kv = memoryStore();
+    kv.data.set(SAVE_KEY, '{corrupto');
+    const r = openSave(kv);
+    expect(r.file).toBeNull();
+    expect(kv.data.get(INCOMPATIBLE_KEY)).toBe('{corrupto');
+    expect(r.notice).toBeTruthy();
+  });
+
+  it('el aviso por usar el respaldo dice que se usó el respaldo', () => {
+    const kv = memoryStore();
+    saveToStorage(kv, newRun(1), 1);
+    saveToStorage(kv, newRun(2), 2);
+    kv.data.set(SAVE_KEY, '{corrupto');
+    const r = openSave(kv);
+    expect(r.file?.run.seed).toBe(1);
+    expect(r.notice).toMatch(/respaldo/);
   });
 });
