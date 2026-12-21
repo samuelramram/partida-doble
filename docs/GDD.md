@@ -1,6 +1,6 @@
 # PARTIDA DOBLE — Documento de diseño (GDD)
 
-> Nombre de trabajo. Versión 0.5 (rebalanceo del cierre) — 21 dic 2026.
+> Nombre de trabajo. Versión 0.7 (planta activa estilo Factorio) — 21 dic 2026.
 > Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
 > Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
 
@@ -8,20 +8,20 @@
 
 ## 1. Visión
 
-Diriges una planta de cajas plegadizas y llevas su contabilidad. La planta corre sola mientras trabajas de verdad: tú la diseñas y la ajustas como un Factorio de bolsillo. Cuando la planta completa los pedidos del mes, llega el **cierre**: un deckbuilder estilo Balatro donde tus cartas son los movimientos contables que la planta generó, y cada mano tiene que **cuadrar** (cargos = abonos).
+Diriges una planta de cajas plegadizas y llevas su contabilidad. La planta es **automatización de fábrica activa**, un Factorio de bolsillo: construyes, conectas, balanceas ratios, ajustas perillas de velocidad contra merma, acomodas la cola de producción y mueves operadores mientras la línea corre. Siempre hay algo que optimizar. Cuando la planta completa los pedidos del mes, llega el **cierre**: un deckbuilder estilo Balatro donde tus cartas son los movimientos contables que la planta generó, y cada mano tiene que **cuadrar** (cargos = abonos).
 
 Si operaste bien, llegas al cierre con un mazo sano. Si la operaste a lo loco, te toca cuadrar un desmadre.
 
 ### Pilares
-1. **Dos ritmos.** El cierre se juega en ratos de 5–15 min. La planta se diseña en ratos largos y corre sola.
+1. **Dos modos, los dos activos.** La planta es automatización activa: con la línea inicial, un mes dura ~10 min reales a ×3 y en todo momento hay algo que mejorar (cuellos de botella, ratios, ritmo contra merma, setups, operadores, mantenimiento). El cierre es un puzzle de cartas de 5–15 min. Que la planta siga corriendo en segundo plano es una comodidad, no el centro del juego.
 2. **La planta fabrica tu mazo.** Todo lo que pasa en piso se vuelve carta.
 3. **La partida doble es la regla madre.** Una mano vale solo si cuadra.
-4. **Respeta tu chamba.** Nada se pierde por ausencia, todo se guarda solo y una tecla lo convierte en Excel.
+4. **Respeta tu chamba.** La pausa está siempre a una tecla, nada se pierde por ausencia (al cerrar, la planta se congela), todo se guarda solo y una tecla lo convierte en Excel.
 5. **Humor godín.** SAT, IMSS, el auditor, el dueño y la merma como personajes.
 
 ### Objetivos
 - Engancharse en sesiones cortas e impredecibles.
-- Profundidad real en la planta (cuellos de botella, merma, capacidad).
+- Profundidad real en la planta: cuellos de botella, ratios entre etapas, ritmo contra merma, setups, desgaste y capacidad.
 - Un puzzle de puntaje adictivo en el cierre.
 - Correr en la PC del trabajo: navegador, sin instalar nada, un solo archivo.
 
@@ -31,7 +31,8 @@ Si operaste bien, llegas al cierre con un mazo sano. Si la operaste a lo loco, t
 - Mapas grandes, 3D o pixel art (la capa visual se puede cambiar después sin tocar la lógica).
 
 ### Anti-objetivos (si pasa esto, fracasó aunque funcione)
-- Que la planta exija atención constante o castigue por no verla 20 minutos.
+- Que en la planta no haya nada que hacer mientras corre (ver la barra llenarse no es jugar).
+- Que distraerse castigue de golpe: una falla o un evento ignorados acumulan daño poco a poco, y la pausa siempre está a la mano.
 - Que una sesión corta termine sin poder guardar o a media acción perdida.
 - Que el cierre se vuelva aritmética tediosa: los montos se mantienen chicos (enteros de 1 a ~40, en "miles").
 - Que se vea sospechoso en pantalla sin forma rápida de ocultarlo.
@@ -43,7 +44,7 @@ Si operaste bien, llegas al cierre con un mazo sano. Si la operaste a lo loco, t
 ```
         ┌───────────── EJERCICIO FISCAL (run) = 12 meses ─────────────┐
         │                                                             │
- Inicio de mes ──► Llegan pedidos ──► PLANTA produce (idle + diseño)  │
+ Inicio de mes ──► Llegan pedidos ──► PLANTA (automatización activa) │
         ▲                                   │                         │
         │                     Pedidos completos                       │
         │                                   ▼                         │
@@ -64,7 +65,7 @@ Si operaste bien, llegas al cierre con un mazo sano. Si la operaste a lo loco, t
 
 ## 3. La planta (capa Factorio de bolsillo)
 
-> **v0.7 — Planta activa (pedido de Samuel; propuesta pendiente de su OK).** Problema que resuelve: mientras la planta corre no hay nada que hacer. Regla de diseño: cada minuto de planta debe ofrecer al menos una decisión con consecuencia. Casi todas las decisiones de planta se pagan en el **mazo del cierre** (más merma, más mantenimiento, descuentos), no en tiempo perdido. Así las dos capas siguen amarradas.
+> **v0.7 — Planta activa (decisión de Samuel).** Género: **automatización de fábrica activa estilo Factorio**. Mientras la línea corre siempre hay algo que optimizar: construir, mover y conectar máquinas, balancear ratios entre etapas, perilla de velocidad contra merma, cola de producción con setups y operadores. Que corra en segundo plano es solo comodidad. Regla de diseño: cada minuto de planta ofrece al menos una decisión con consecuencia. Casi todas las decisiones de planta se pagan en el **mazo del cierre** (más merma, más mantenimiento, descuentos), no en tiempo perdido. Así las dos capas siguen amarradas.
 
 ### 3.1 Espacio
 - Nave en cuadrícula **16 × 10** celdas (ampliable con mejoras de "renta de bodega").
@@ -107,7 +108,7 @@ Almacén MP (cartón) → Impresora offset → [Barnizadora/Laminadora] → Suaj
 ### 3.4 Operadores en caliente
 - Cada máquina que lo requiere necesita 1 operador asignado para correr. Sin operador, se para.
 - **Contratar** desde el panel de la planta en cualquier momento, con $ (mismo precio que en la tienda).
-- **Reasignar** en cualquier momento. El operador tarda **1 h de juego** en llegar a la otra máquina, y mientras tanto ninguna de las dos tiene operador. Mover gente tiene precio, pero chico.
+- **Reasignar** en cualquier momento. El operador tarda **1 h de juego** en llegar a la otra máquina, y mientras tanto ninguna de las dos tiene operador (decisión de Samuel). Mover gente tiene precio, pero chico.
 - La nómina se vuelve carta en el cierre: cuenta a quien esté contratado al cerrar el mes.
 - Rasgos ("rápido", "cuidadoso", "faltista"): Fase 3.
 
@@ -124,7 +125,7 @@ Almacén MP (cartón) → Impresora offset → [Barnizadora/Laminadora] → Suaj
   | Pegadora | de tipo de caja | ~2 h de juego |
 
   Juntar en la cola los pedidos del mismo tipo ahorra setups, pero puede hacer que otro pedido llegue tarde.
-- **Entregar tarde** no castiga en el momento: el pedido genera una carta **"Descuento por retraso"** en el cierre, ligada a su venta.
+- **Entregar tarde** no castiga en el momento: el pedido genera una **Nota de Crédito** en el cierre (descuento por retraso, con su IVA), ligada a su venta.
 - Durante el mes pueden llegar pedidos extra por evento (§3.8).
 
 ### 3.6 Simulación y tiempo
@@ -144,6 +145,7 @@ Almacén MP (cartón) → Impresora offset → [Barnizadora/Laminadora] → Suaj
 - **Correctivo** (tras una falla): para más tiempo (~10 h de juego) y su carta de mantenimiento es más grande. Prevenir sale más barato que reparar.
 
 ### 3.8 Fallas y eventos (adelantados de la Fase 3)
+- Son más cosas que optimizar, no un reloj que te persigue: el mantenimiento y la perilla de ritmo deciden cuántas fallas te tocan.
 - **Fallas** (probabilidad según el desgaste):
   - **Atasco de suajadora:** la para.
   - **Tinta mal en la impresora:** merma ×3.
@@ -154,7 +156,7 @@ Almacén MP (cartón) → Impresora offset → [Barnizadora/Laminadora] → Suaj
   - **"Cliente pide 20 mil cajas urgentes":** aceptar o rechazar. Si aceptas, es un pedido extra con fecha corta: más venta y más presión.
   - **"Proveedor de cartón sube precio":** la siguiente compra sale más cara, así que su carta es más grande.
   - **"Falta un operador hoy":** una máquina se queda sin operador 1 día de juego; reasigna a alguien o espera.
-- Lo pendiente (fallas sin atender, eventos por decidir) se ve en el **título de la pestaña** (`🔴 2 · Partida Doble`, o en modo pánico `(2) Conciliación_dic.xlsx`), en un aviso y marcado en la nave. **El juego no se pausa solo.**
+- Lo pendiente (fallas sin atender, eventos por decidir) se ve en el **título de la pestaña** (`🔴 2 · Partida Doble`, o en modo pánico `(2) Conciliación_dic.xlsx`), en un aviso y marcado en la nave. **El juego no se pausa solo** (como en Factorio, la alerta no detiene la fábrica). La pausa está siempre a una tecla.
 
 ---
 
@@ -170,7 +172,7 @@ Cada transacción de la planta genera **movimientos**. Cada movimiento es una ca
 | Nómina de operadores | Sueldos **C** 8 · Bancos **A** 8 |
 | Mantenimiento preventivo (v0.7) | Mantenimiento **C** 5 · Bancos **A** 5 |
 | Reparación de falla (correctivo) | Mantenimiento **C** 10 · Bancos **A** 10 |
-| Pedido entregado tarde (v0.7) | Descuentos sobre ventas **C** 5 · Clientes **A** 5 |
+| Pedido entregado tarde: Nota de Crédito (v0.7) | Descuentos sobre ventas **C** 5 · IVA trasladado **C** 1 · Clientes **A** 6 |
 | Cobranza | Bancos **C** 23 · Clientes **A** 23 |
 | Pago a proveedor | Proveedores **C** 12 · Bancos **A** 12 |
 
@@ -247,7 +249,7 @@ Vencer a un jefe da un premio grande (comodín raro o máquina gratis).
 ## 6. Ejercicio fiscal y progresión
 
 ### 6.1 Dos capas de progreso (decisión de Samuel)
-- **La planta es tycoon/idle persistente.** Crece para siempre: máquinas, niveles, operadores y layout se conservan entre ejercicios.
+- **La planta es tycoon persistente.** Crece para siempre: máquinas, niveles, operadores y layout se conservan entre ejercicios.
 - **El cierre es roguelike infinito.** Cada ejercicio fiscal (12 meses) es una run. Al terminar uno empieza el siguiente (2027, 2028, 2029…) sin fin, y cada run debe sentirse distinta.
 
 ### 6.2 Qué se conserva y qué se reinicia en cada ejercicio
@@ -359,10 +361,10 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 - Juego solo (posible amigo después), en la PC de la oficina.
 - Híbrido: planta + cierre.
 - Cierre con partida doble como regla (base Balatro).
-- Planta tipo Factorio de bolsillo, con idle y eventos.
+- Planta tipo Factorio de bolsillo: automatización activa con fallas y eventos.
 - El mes termina por producción.
 - Estilo diagrama limpio + skin de pánico tipo Excel.
-- Planta tycoon/idle persistente; cierre roguelike infinito con muchas runs distintas (§6).
+- Planta tycoon persistente; cierre roguelike infinito con muchas runs distintas (§6).
 
 ### 11.1 Reglas del cierre aclaradas (v0.2)
 - **Arrastre de cartas (Fase 1):** al terminar el mes solo se arrastran las cartas no jugadas de transacciones **incompletas** (jugaste parte de sus cartas, no todas). Se marcan como **"Pendiente"** (borde de otro color). Las transacciones completas o que no tocaste se van.

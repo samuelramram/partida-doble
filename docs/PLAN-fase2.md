@@ -1,6 +1,6 @@
 # Plan — Fase 2: la planta mínima
 
-Objetivo (GDD §9): la planta corre sola en vivo (con la pestaña abierta; ver GDD §3.6), y **el mazo del cierre sale de lo que de verdad pasó en piso**. Reemplaza al generador falso de la Fase 1.
+Objetivo (GDD §9): la planta corre en vivo como automatización activa (con la pestaña abierta; ver GDD §3), y **el mazo del cierre sale de lo que de verdad pasó en piso**. Reemplaza al generador falso de la Fase 1.
 
 Prueba de éxito: dejas la planta corriendo mientras trabajas, regresas, ves que avanzó, y el cierre de ese mes trae las cartas de lo que produjiste (si mermaste mucho, se nota en el mazo).
 
@@ -70,7 +70,7 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 ## Fuera de la Fase 2 (Fase 3)
 Fallas, eventos con 🔴, niveles de máquina, caja premium y barnizadora, rasgos de operador, crédito con intereses.
 
-## Planta activa (v0.7, GDD §3) — propuesta, pendiente de OK de Samuel
+## Planta activa (v0.7, GDD §3) — aprobada por Samuel: Nota de Crédito por retraso, traslado de 1 h, sin pausa automática, orden por dependencias
 
 El orden va por dependencias: primero el ritmo, porque todo lo demás se afina sobre él; luego lo rápido que ya da algo que hacer; al final lo más grande (cola con setups).
 
@@ -82,7 +82,7 @@ El orden va por dependencias: primero el ritmo, porque todo lo demás se afina s
 | 19 | Perilla de ritmo | Cuidadoso / Normal / Forzado por máquina (ciclo, merma, desgaste); selector en el panel de la máquina y marca en la nave | Forzado termina antes y merma más (con semilla fija); el mazo trae más cartas de merma |
 | 20 | Desgaste y mantenimiento preventivo | Desgaste 0–100 % que sube la merma; botón "Mantenimiento" (para ~4 h de juego y genera carta chica) | Con mantenimiento a tiempo, menos merma en el mes; la carta aparece en el mazo |
 | 21 | Fallas | Atasco, tinta mal, descalibrada según desgaste; atender con clic dispara el correctivo (más largo, carta más grande); 🔴 en título, aviso y marca en la nave | Ignorar una falla no rompe nada al instante; atenderla la quita; determinista con semilla |
-| 22 | Tipos de caja, fechas y cola | 3 tipos de caja, fecha compromiso, cola reordenable (arrastrar y ↑/↓), setups por cambio de pedido o tipo; lotes etiquetados con su pedido | Agrupar por tipo ahorra setups; entregar tarde genera "Descuento por retraso" ligado a su venta |
+| 22 | Tipos de caja, fechas y cola | 3 tipos de caja, fecha compromiso, cola reordenable (arrastrar y ↑/↓), setups por cambio de pedido o tipo; lotes etiquetados con su pedido | Agrupar por tipo ahorra setups; entregar tarde genera una Nota de Crédito ligada a su venta |
 | 23 | Eventos | Pedido urgente (aceptar/rechazar), cartón más caro, falta un operador; 2–3 por mes | Aceptar el urgente suma un pedido; rechazarlo no; cada evento cambia sus cartas |
 | 24 | Balance y bot de planta | El bot de la simulación usa perillas y mantenimiento de forma simple; se revisa el % de aprobación del cierre con el mazo nuevo y la duración por mes | Mes 1 ≈10 min a ×3; jefes ~50 % con bot humano |
 
