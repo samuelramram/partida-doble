@@ -446,6 +446,22 @@ button {
 .carta.hermana:not(.sel) {
   transform: translateY(-5px);
 }
+/* sugerencia: esta carta cuadraría la póliza que estás armando */
+.carta.cierra:not(.sel) {
+  outline: 2px dashed var(--ok);
+  outline-offset: 3px;
+}
+.carta .cuadra-tag {
+  position: absolute;
+  bottom: -9px;
+  right: 6px;
+  padding: 0 5px 1px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ok);
+  border-radius: var(--radius-ui);
+}
 @media (prefers-reduced-motion: reduce) {
   .carta {
     transition: none;

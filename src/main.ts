@@ -20,6 +20,8 @@ import { initFavicon, installPanicKeys } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
 import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
+import { siblingIds } from './core/assist';
+import { BALANCE } from './data/balance';
 import { shopView } from './ui/shopView';
 import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
@@ -42,9 +44,16 @@ function render(run: RunState): void {
   reapplySiblingHighlight(app);
 }
 
+/** Al seleccionar una carta entran también sus hermanas del folio (hasta el máximo); se pueden quitar una por una. */
 function toggleCard(id: string): void {
   if (selection.has(id)) selection.delete(id);
-  else selection.add(id);
+  else {
+    selection.add(id);
+    for (const sib of siblingIds(getRun().closing?.hand ?? [], id)) {
+      if (selection.size >= BALANCE.playMax) break;
+      selection.add(sib);
+    }
+  }
   render(getRun());
 }
 

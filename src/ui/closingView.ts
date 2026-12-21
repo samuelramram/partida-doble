@@ -7,6 +7,7 @@ import { ACCOUNTS } from '../data/accounts';
 import { BALANCE } from '../data/balance';
 import { BOSSES } from '../data/bosses';
 import { POLIZA_BY_ID, type PolizaId } from '../data/polizas';
+import { closers } from '../core/assist';
 import { polizaShape, polizaStats } from '../core/scoring';
 import { cardView } from './cardView';
 import { esc } from './html';
@@ -84,10 +85,13 @@ function dictamen(run: RunState, closing: ClosingState, preview: HandPreview, co
     const sello = !ev.ok
       ? `<div class="sello espera">${count < BALANCE.playMin ? 'Incompleta' : 'Sobran cartas'}</div>`
       : `<div class="sello descuadra nuevo">DESCUADRA ${falta}</div>`;
+    const hints = closing.hideAmounts ? [] : closers(closing.hand, sel.map((k) => k.id), closing.puenteCap);
     const faltaLine =
       falta === 0
         ? 'Cargos y abonos ya están iguales.'
-        : `Falta <b>${falta}</b> de ${lado} para cuadrar${conPuente ? ` (la cuenta puente absorbe hasta ${closing.puenteCap})` : ''}.`;
+        : `Falta <b>${falta}</b> de ${lado} para cuadrar${conPuente ? ` (la cuenta puente absorbe hasta ${closing.puenteCap})` : ''}.${
+            hints.length ? ' Las cartas marcadas con <b>cuadra</b> la cierran.' : ''
+          }`;
     const cuenta = !ev.ok ? `Van ${count}; se juegan de ${BALANCE.playMin} a ${BALANCE.playMax}.` : 'Si la juegas así vale 0 y entra una Diferencia por aclarar a tu mazo.';
     return `${sello}
       ${shape ? tipoLine(shape, closing, true) : ''}
@@ -121,6 +125,9 @@ export function closingView(run: RunState): string {
   const ids = closing.hand.filter((c) => selection.has(c.id)).map((c) => c.id);
   const selected = closing.hand.filter((c) => selection.has(c.id));
   const preview = previewHand(closing, ids);
+  const cuadran = new Set(
+    !closing.hideAmounts && !(preview.eval.ok && preview.eval.balanced) ? closers(closing.hand, ids, closing.puenteCap) : [],
+  );
   const triggered = new Set(preview.eval.ok && preview.eval.balanced ? preview.score.triggered : []);
   const pct = Math.min(100, Math.round((100 * closing.score) / closing.target));
   const playing = closing.status === 'jugando';
@@ -168,6 +175,7 @@ export function closingView(run: RunState): string {
             hidden: closing.hideAmounts && !selection.has(c.id),
             key: i + 1,
             folio: folioFor(c.txId),
+            closes: cuadran.has(c.id),
           }),
         )
         .join('')}
