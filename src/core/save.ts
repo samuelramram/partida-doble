@@ -1,0 +1,124 @@
+// Guardado (GDD §8): JSON versionado, autoguardado con respaldo y código "Copiar/Pegar partida".
+import type { RunState } from './run';
+
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'partida-doble:save';
+export const BACKUP_KEY = 'partida-doble:save:prev';
+const CODE_PREFIX = 'PD1.';
+
+export interface SaveFile {
+  saveVersion: number;
+  /** Timestamp (ms) del guardado; sirve para el progreso offline de la planta (Fase 2). */
+  savedAt: number;
+  run: RunState;
+}
+
+/** Lo mínimo de localStorage que usamos (inyectable para pruebas). */
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/**
+ * Migraciones: MIGRATIONS[n] convierte un guardado de la versión n a la n+1.
+ * Cuando cambie la forma de RunState, sube SAVE_VERSION y agrega aquí la migración.
+ */
+const MIGRATIONS: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {};
+
+export function serialize(run: RunState, now: number): string {
+  const file: SaveFile = { saveVersion: SAVE_VERSION, savedAt: now, run };
+  return JSON.stringify(file);
+}
+
+function looksLikeRun(run: unknown): run is RunState {
+  if (!run || typeof run !== 'object') return false;
+  const r = run as Record<string, unknown>;
+  return (
+    typeof r.seed === 'number' &&
+    typeof r.ejercicio === 'number' &&
+    typeof r.mes === 'number' &&
+    typeof r.phase === 'string' &&
+    !!r.wallet &&
+    typeof r.wallet === 'object'
+  );
+}
+
+export function deserialize(json: string): SaveFile {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new Error('El guardado no es JSON válido');
+  }
+  if (!raw || typeof raw !== 'object') throw new Error('Guardado inválido');
+  let file = raw as Record<string, unknown>;
+  if (typeof file.saveVersion !== 'number') throw new Error('Guardado sin versión');
+  if (file.saveVersion > SAVE_VERSION) throw new Error('Guardado de una versión más nueva del juego');
+  while ((file.saveVersion as number) < SAVE_VERSION) {
+    const migrate = MIGRATIONS[file.saveVersion as number];
+    if (!migrate) throw new Error(`No hay migración desde la versión ${file.saveVersion}`);
+    file = { ...migrate(file), saveVersion: (file.saveVersion as number) + 1 };
+  }
+  if (!looksLikeRun(file.run)) throw new Error('El guardado no trae una partida válida');
+  return { saveVersion: SAVE_VERSION, savedAt: Number(file.savedAt) || 0, run: file.run };
+}
+
+/** Autoguardado: el guardado anterior pasa a respaldo antes de escribir el nuevo. */
+export function saveToStorage(kv: KeyValueStore, run: RunState, now: number): void {
+  const prev = kv.getItem(SAVE_KEY);
+  if (prev !== null) kv.setItem(BACKUP_KEY, prev);
+  kv.setItem(SAVE_KEY, serialize(run, now));
+}
+
+/** Carga el guardado; si está corrupto usa el respaldo; si no hay nada, null. */
+export function loadFromStorage(kv: KeyValueStore): SaveFile | null {
+  for (const key of [SAVE_KEY, BACKUP_KEY]) {
+    const json = kv.getItem(key);
+    if (json === null) continue;
+    try {
+      return deserialize(json);
+    } catch {
+      // probamos con el respaldo
+    }
+  }
+  return null;
+}
+
+// --- Código de texto comprimido ("Copiar partida" / "Pegar partida") ---
+
+async function pipe(bytes: Uint8Array, transform: GenericTransformStream): Promise<Uint8Array> {
+  const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(text: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('El código trae caracteres inválidos');
+  const b64 = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
+  const bin = atob(b64);
+  return Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+}
+
+export async function exportCode(run: RunState, now: number): Promise<string> {
+  const bytes = new TextEncoder().encode(serialize(run, now));
+  return CODE_PREFIX + toBase64Url(await pipe(bytes, new CompressionStream('deflate-raw')));
+}
+
+export async function importCode(code: string): Promise<SaveFile> {
+  const clean = code.replace(/\s+/g, '');
+  if (!clean.startsWith(CODE_PREFIX)) throw new Error('Ese código no es de Partida Doble');
+  let json: string;
+  try {
+    const bytes = await pipe(fromBase64Url(clean.slice(CODE_PREFIX.length)), new DecompressionStream('deflate-raw'));
+    json = new TextDecoder().decode(bytes);
+  } catch {
+    throw new Error('El código está incompleto o dañado');
+  }
+  return deserialize(json);
+}

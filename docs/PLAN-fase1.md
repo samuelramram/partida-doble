@@ -27,7 +27,7 @@ Cada bloque: prueba primero (Vitest), luego lógica. Todo `src/core/` es puro y 
 | 16 | Modo pánico (F9 / doble Esc): skin Excel con datos reales, título y favicon | `ui/panic/` | cambio instantáneo ida y vuelta |
 
 ## Estado
-- ✅ Bloques 0–12 (núcleo del cierre, comodines, Capacitación, jefes, tienda y ejercicio encadenado). `npm run sim` para checar balance.
+- ✅ Bloques 0–13 (núcleo del cierre, comodines, Capacitación, jefes, tienda, ejercicio encadenado y guardado). Lo que falta (14–16) es la UI. `npm run sim` para checar balance.
 
 ## Llamadas del builder (todas en `balance.ts`, corregibles)
 - Utilidad al aprobar: base $6 + $2 por mano sin usar + $1 por cada 25 % de excedente sobre la meta (tope +$5). $6 iniciales y tienda de arranque.
