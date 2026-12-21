@@ -115,13 +115,22 @@ export function monthTarget(mes: number, ejercicio = 1): number {
   return Math.round(raw / 10) * 10;
 }
 
-/** Balance de la planta (GDD §3, §11.5). 1 tick = 1 segundo de planta corriendo. */
+/** Velocidad de la planta: 0 = pausa. */
+export type Speed = 0 | 1 | 2 | 3;
+
+/** Balance de la planta (GDD §3, §11.5). 1 tick = 1 segundo de planta corriendo a ×1. */
 export const PLANT = {
   gridW: 16,
   gridH: 10,
-  /** Tope del progreso offline (GDD §3.5): 16 h. */
-  offlineCapTicks: 16 * 3600,
-  /** "Mientras no estabas…" sale solo si estuviste fuera al menos esto (5 min de planta). */
+  // --- Tiempo (GDD §3.5): corre solo con la pestaña abierta; al cerrarla se congela ---
+  /** Velocidades de la planta: pausa, ×1, ×2, ×3, sin penalización. */
+  speeds: [0, 1, 2, 3] as readonly Speed[],
+  /** Minutos de juego por tick: 5,400 ticks (90 min reales a ×1) = un mes de 30 días. */
+  gameMinutesPerTick: 8,
+  monthDays: 30,
+  /** Un hueco mayor entre dos pasos del reloj (la compu se durmió con la pestaña abierta) cuenta como esto. */
+  liveGapCapMs: 15 * 60 * 1000,
+  /** "Mientras estabas en otra pestaña…" sale solo si pasaron al menos esto (5 min de planta). */
   awaySummaryMinTicks: 5 * 60,
   startingOperators: 3,
   operatorPrice: 4,

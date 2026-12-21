@@ -61,7 +61,7 @@ describe('juntar reportes', () => {
   });
 });
 
-describe('Mientras no estabas…', () => {
+describe('Mientras estabas en otra pestaña…', () => {
   const run = enPlanta();
   it('no sale por ratitos', () => {
     expect(awaySummary(report({ ticks: PLANT.awaySummaryMinTicks - 1, lotes: 3 }), run, run)).toBeNull();
@@ -69,7 +69,7 @@ describe('Mientras no estabas…', () => {
   it('cuenta lotes, pedidos completos y merma', () => {
     const o = run.plant.orders[0];
     const s = awaySummary(report({ ticks: 25 * 60, lotes: 7, mermas: 2, completed: [o] }), run, run)!;
-    expect(s.title).toBe('Mientras no estabas (25 min)…');
+    expect(s.title).toBe('Mientras estabas en otra pestaña (25 min de planta)…');
     expect(s.lines).toContain('Se embarcaron 7 lotes (7,000 cajas).');
     expect(s.lines).toContain(`Pedido de ${o.client} completo.`);
     expect(s.lines).toContain('Se mermaron 2 lotes.');
@@ -82,9 +82,5 @@ describe('Mientras no estabas…', () => {
     const after = runUntilCierre(run);
     const s = awaySummary(report({ ticks: 2 * 3600, lotes: 20 }), run, after)!;
     expect(s.lines.at(-1)).toMatch(/te espera el cierre de enero/);
-  });
-  it('avisa del tope de horas fuera', () => {
-    const s = awaySummary(report({ ticks: PLANT.offlineCapTicks, lotes: 1 }), run, run)!;
-    expect(s.lines.join(' ')).toMatch(/16 h/);
   });
 });

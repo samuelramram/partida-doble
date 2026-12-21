@@ -1,6 +1,7 @@
 // La planta completa (GDD §3): layout, operadores, simulación, pedidos y lo que pasó en el mes.
-// Avanza en vivo o con el tiempo offline (tope 16 h); igual de determinista en un tramo o en varios.
-import { PLANT } from '../../data/balance';
+// Avanza con el reloj real mientras la pestaña está abierta, a la velocidad elegida; al cerrarla se congela (GDD §3.5).
+// Igual de determinista en un tramo o en varios.
+import { PLANT, type Speed } from '../../data/balance';
 import type { MachineKind } from '../../data/machines';
 import type { TxKind } from '../../data/transactions';
 import type { MonthRef } from '../fakeMonth';
@@ -21,8 +22,12 @@ export interface Plant {
   activity: MonthActivity;
   /** Máquinas compradas en la tienda que todavía no se colocan en la nave. */
   stock: MachineKind[];
-  /** Hasta qué momento (ms epoch) ya se simuló. */
+  /** Hasta qué momento (ms epoch) del reloj real ya se simuló. */
   updatedAt: number;
+  /** Pausa, ×1, ×2 o ×3; se guarda con la partida. */
+  speed: Speed;
+  /** `runtime.tick` cuando llegaron los pedidos del mes: de ahí cuenta el reloj de juego. */
+  monthStartTick: number;
 }
 
 export interface AdvanceReport {
@@ -51,6 +56,8 @@ export function newPlant(seed: number, now: number): Plant {
     activity: emptyActivity(),
     stock: [],
     updatedAt: now,
+    speed: 1,
+    monthStartTick: 0,
   };
 }
 
@@ -60,6 +67,7 @@ export function startPlantMonth(plant: Plant, rng: Rng, ref: MonthRef): Plant {
     ...plant,
     orders: generateOrders(rng, ref.mes, ref.ejercicio, `e${ref.ejercicio}m${ref.mes}`),
     activity: emptyActivity(),
+    monthStartTick: plant.runtime.tick,
   };
 }
 
@@ -103,14 +111,35 @@ export function advancePlant(plant: Plant, ticks: number): { plant: Plant; repor
   };
 }
 
-/** Avanza con el reloj real: lo que pasó desde `updatedAt`, con tope de 16 h. */
+const NOTHING: AdvanceReport = { ticks: 0, lotes: 0, compras: 0, mermas: 0, completed: [] };
+
+/**
+ * Avanza con el reloj real lo que pasó desde `updatedAt`, a la velocidad actual. Va por timestamps, así que
+ * los timers lentos de una pestaña en segundo plano no frenan la planta. Los milisegundos que no alcanzan
+ * un tick se quedan para el siguiente paso. Un hueco mayor a `liveGapCapMs` (la compu dormida) se recorta.
+ */
 export function advanceByTime(plant: Plant, now: number): { plant: Plant; report: AdvanceReport } {
-  const elapsed = Math.floor((now - plant.updatedAt) / 1000);
-  if (elapsed <= 0) return { plant, report: { ticks: 0, lotes: 0, compras: 0, mermas: 0, completed: [] } };
-  const capped = elapsed > PLANT.offlineCapTicks;
-  const ticks = capped ? PLANT.offlineCapTicks : elapsed;
+  if (now <= plant.updatedAt) return { plant, report: NOTHING };
+  if (plant.speed === 0) return { plant: { ...plant, updatedAt: now }, report: NOTHING };
+  const gap = now - plant.updatedAt;
+  const capped = gap > PLANT.liveGapCapMs;
+  const ms = capped ? PLANT.liveGapCapMs : gap;
+  const ticks = Math.floor((ms * plant.speed) / 1000);
+  if (ticks <= 0) return { plant, report: NOTHING };
   const r = advancePlant(plant, ticks);
-  return { ...r, plant: { ...r.plant, updatedAt: capped ? now : plant.updatedAt + ticks * 1000 } };
+  const updatedAt = capped ? now : plant.updatedAt + (ticks * 1000) / plant.speed;
+  return { ...r, plant: { ...r.plant, updatedAt } };
+}
+
+/** Al abrir la pestaña: el tiempo con el juego cerrado no cuenta, la planta sigue donde se congeló. */
+export function resumePlant(plant: Plant, now: number): Plant {
+  return { ...plant, updatedAt: now };
+}
+
+/** Cambia la velocidad sin cobrar ni regalar: lo corrido hasta `now` va a la velocidad anterior. */
+export function setPlantSpeed(plant: Plant, speed: Speed, now: number): { plant: Plant; report: AdvanceReport } {
+  const r = advanceByTime(plant, now);
+  return { report: r.report, plant: { ...r.plant, updatedAt: Math.max(r.plant.updatedAt, now), speed } };
 }
 
 /** Cierra el mes de la planta: lo que pasó se vuelve transacciones y la planta espera los pedidos del siguiente. */

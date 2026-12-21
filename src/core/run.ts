@@ -9,7 +9,19 @@ import type { ReformId } from '../data/reforms';
 import { bossTarget } from './bosses';
 import { discard, playHand, startClosing, type ClosingState } from './closing';
 import { monthCards } from './fakeMonth';
-import { advanceByTime, closePlantMonth, monthDone, newPlant, startPlantMonth, type AdvanceReport, type Plant } from './plant/plant';
+import {
+  advanceByTime,
+  advancePlant,
+  closePlantMonth,
+  monthDone,
+  newPlant,
+  resumePlant,
+  setPlantSpeed,
+  startPlantMonth,
+  type AdvanceReport,
+  type Plant,
+} from './plant/plant';
+import type { Speed } from '../data/balance';
 import { hireOperator } from './plant/crew';
 import { embargoTarget, removePlantMachine } from './plant/edit';
 import { closeMonth } from './monthEnd';
@@ -123,7 +135,8 @@ export function leaveShop(run: RunState, now: number): RunState {
 const NO_ADVANCE: AdvanceReport = { ticks: 0, lotes: 0, compras: 0, mermas: 0, completed: [] };
 
 /**
- * Avanza la planta con el reloj real (en vivo u offline, tope 16 h). Al embarcar el último pedido arranca el cierre.
+ * Avanza la planta con el reloj real mientras la pestaña está abierta, a la velocidad elegida. Al embarcar el último
+ * pedido arranca el cierre.
  * Fuera de la fase planta no hay pedidos: solo se mueve el reloj para que no se acumule tiempo regalado.
  */
 export function advanceRun(run: RunState, now: number): { run: RunState; report: AdvanceReport } {
@@ -136,11 +149,26 @@ export function advanceRun(run: RunState, now: number): { run: RunState; report:
   return { run: monthDone(r.plant) ? startCierre(next) : next, report: r.report };
 }
 
+/** Cambia la velocidad (pausa, ×1, ×2, ×3). Lo corrido hasta `now` va a la velocidad anterior; puede arrancar el cierre. */
+export function runSetSpeed(run: RunState, speed: Speed, now: number): { run: RunState; report: AdvanceReport } {
+  if (run.phase !== 'planta') return { run: { ...run, plant: { ...run.plant, speed } }, report: NO_ADVANCE };
+  const r = setPlantSpeed(run.plant, speed, now);
+  const next = { ...run, plant: r.plant };
+  return { run: monthDone(r.plant) ? startCierre(next) : next, report: r.report };
+}
+
+/** Al abrir el juego: el tiempo con la pestaña cerrada no cuenta (GDD §3.5, sin progreso offline). */
+export function resumeRun(run: RunState, now: number): RunState {
+  return { ...run, plant: resumePlant(run.plant, now) };
+}
+
 /** Para pruebas y el bot de balance: deja correr la planta hasta que arranque el cierre. */
 export function runUntilCierre(run: RunState): RunState {
   let r = run;
-  for (let guard = 0; r.phase === 'planta' && guard < 10; guard++) {
-    r = advanceRun(r, r.plant.updatedAt + PLANT.offlineCapTicks * 1000).run;
+  for (let guard = 0; r.phase === 'planta' && guard < 40; guard++) {
+    const plant = advancePlant(r.plant, 3600).plant;
+    r = { ...r, plant };
+    if (monthDone(plant)) r = startCierre(r);
   }
   if (r.phase !== 'cierre') throw new Error('La planta no terminó los pedidos del mes');
   return r;

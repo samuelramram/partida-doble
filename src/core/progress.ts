@@ -1,4 +1,4 @@
-// Avance de la planta para la pestaña del navegador y el resumen de "Mientras no estabas…". Puro, sin DOM.
+// Avance de la planta para la pestaña del navegador y el resumen de "Mientras estabas en otra pestaña…". Puro, sin DOM.
 import { PLANT } from '../data/balance';
 import { MESES } from '../data/months';
 import type { AdvanceReport, Plant } from './plant/plant';
@@ -58,13 +58,10 @@ export interface AwaySummary {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-/** Lo que pasó en la planta mientras no veías; null si fue un ratito. */
+/** Lo que pasó en la planta mientras veías otra pestaña (sigue corriendo); null si fue un ratito. */
 export function awaySummary(report: AdvanceReport, before: RunState, after: RunState): AwaySummary | null {
   if (report.ticks < PLANT.awaySummaryMinTicks) return null;
   const lines: string[] = [];
-  if (report.ticks >= PLANT.offlineCapTicks) {
-    lines.push(`Solo cuentan ${PLANT.offlineCapTicks / 3600} h fuera; lo demás la planta estuvo parada.`);
-  }
   if (report.lotes > 0) {
     lines.push(
       `Se embarcaron ${report.lotes} ${plural(report.lotes, 'lote', 'lotes')} (${(report.lotes * 1000).toLocaleString('en-US')} cajas).`,
@@ -80,5 +77,5 @@ export function awaySummary(report: AdvanceReport, before: RunState, after: RunS
   if (before.phase === 'planta' && after.phase === 'cierre') {
     lines.push(`Ya se embarcó todo: te espera el cierre de ${MESES[after.mes - 1]}.`);
   }
-  return { title: `Mientras no estabas (${formatDuration(report.ticks)})…`, lines };
+  return { title: `Mientras estabas en otra pestaña (${formatDuration(report.ticks)} de planta)…`, lines };
 }

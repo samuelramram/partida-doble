@@ -4,7 +4,7 @@ import type { Card } from './cards';
 import { assignFolios, withInferredKinds } from './folios';
 import type { RunState } from './run';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'partida-doble:save';
 export const BACKUP_KEY = 'partida-doble:save:prev';
 /** Aquí se aparta un guardado que no se pudo abrir (más nuevo o dañado), para que el autoguardado no lo pise. */
@@ -13,7 +13,7 @@ const CODE_PREFIX = 'PD1.';
 
 export interface SaveFile {
   saveVersion: number;
-  /** Timestamp (ms) del guardado; sirve para el progreso offline de la planta (Fase 2). */
+  /** Timestamp (ms) del guardado. La planta no avanza con el juego cerrado (GDD §3.5). */
   savedAt: number;
   run: RunState;
   /** Si el guardado venía de una versión anterior y se migró: de cuál. */
@@ -70,6 +70,13 @@ const MIGRATIONS: Record<number, Migration> = {
     const run = (file.run ?? {}) as Record<string, unknown>;
     const seed = ((Number(run.seed) || 1) ^ 0x5f3759df) >>> 0 || 1;
     return { ...file, run: { ...run, plant: newPlant(seed, Number(file.savedAt) || 0) } };
+  },
+  // v3 → v4: reloj de juego y velocidad. Arranca a ×1 y el reloj del mes en curso cuenta desde donde va.
+  3: (file) => {
+    const run = (file.run ?? {}) as Record<string, unknown>;
+    const plant = (run.plant ?? {}) as Record<string, unknown>;
+    const runtime = (plant.runtime ?? {}) as Record<string, unknown>;
+    return { ...file, run: { ...run, plant: { ...plant, speed: 1, monthStartTick: Number(runtime.tick) || 0 } } };
   },
 };
 const CURRENT: SaveVersioning = { version: SAVE_VERSION, migrations: MIGRATIONS };
