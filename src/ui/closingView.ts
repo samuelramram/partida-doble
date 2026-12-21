@@ -5,7 +5,8 @@ import type { RunState } from '../core/run';
 import { ACCOUNTS } from '../data/accounts';
 import { BALANCE } from '../data/balance';
 import { BOSSES } from '../data/bosses';
-import { POLIZA_BY_ID } from '../data/polizas';
+import { POLIZA_BY_ID, type PolizaId } from '../data/polizas';
+import { polizaShape, polizaStats } from '../core/scoring';
 import { cardView } from './cardView';
 import { esc } from './html';
 import { jokersRow, topbar } from './chrome';
@@ -36,6 +37,14 @@ function sideSum(cards: Card[], preview: HandPreview, side: 'C' | 'A'): number {
   return base + (p && p.side === side ? p.amount : 0);
 }
 
+/** "Póliza de ventas ×3 · +15 fichas" con los niveles de Capacitación. */
+function tipoLine(id: PolizaId, closing: ClosingState, enCamino: boolean): string {
+  const st = polizaStats(id, closing.polizaLevels);
+  const lvl = (closing.polizaLevels[id] ?? 0) + 1;
+  return `<div class="tipo">${enCamino ? '<span class="camino">Vas armando</span> ' : ''}${esc(POLIZA_BY_ID[id].name)}
+    <span class="mult">×${st.mult}</span> <span class="fichas">+${st.chips} fichas${lvl > 1 ? `, nivel ${lvl}` : ''}</span></div>`;
+}
+
 function dictamen(run: RunState, closing: ClosingState, preview: HandPreview, count: number): string {
   if (closing.status !== 'jugando') {
     const ok = closing.status === 'aprobado';
@@ -60,13 +69,29 @@ function dictamen(run: RunState, closing: ClosingState, preview: HandPreview, co
       ${lastLine}`;
   }
   const ev = preview.eval;
-  if (!ev.ok) {
-    const why = ev.error === 'dosPuentes' ? 'Solo una cuenta puente por póliza.' : `Van ${count}; se juegan de ${BALANCE.playMin} a ${BALANCE.playMax}.`;
-    return `<div class="sello espera">Incompleta</div><div class="nota">${esc(why)}</div>`;
+  const sel = closing.hand.filter((c) => selection.has(c.id));
+  const shape = polizaShape(sel);
+  if (!ev.ok && ev.error === 'dosPuentes') {
+    return `<div class="sello espera">Incompleta</div><div class="nota">Solo una cuenta puente por póliza.</div>`;
   }
-  if (!ev.balanced) {
-    return `<div class="sello descuadra nuevo">DESCUADRA ${Math.abs(ev.diff)}</div>
-      <div class="nota">Si la juegas vale 0 y entra una Diferencia por aclarar a tu mazo.</div>`;
+  if (!ev.ok || !ev.balanced) {
+    const c = sel.filter((k) => k.side === 'C').reduce((a, k) => a + k.amount, 0);
+    const a = sel.filter((k) => k.side === 'A').reduce((acc, k) => acc + k.amount, 0);
+    const falta = Math.abs(c - a);
+    const lado = c > a ? 'abono' : 'cargo';
+    const conPuente = sel.some(isPuente);
+    const sello = !ev.ok
+      ? `<div class="sello espera">${count < BALANCE.playMin ? 'Incompleta' : 'Sobran cartas'}</div>`
+      : `<div class="sello descuadra nuevo">DESCUADRA ${falta}</div>`;
+    const faltaLine =
+      falta === 0
+        ? 'Cargos y abonos ya están iguales.'
+        : `Falta <b>${falta}</b> de ${lado} para cuadrar${conPuente ? ` (la cuenta puente absorbe hasta ${closing.puenteCap})` : ''}.`;
+    const cuenta = !ev.ok ? `Van ${count}; se juegan de ${BALANCE.playMin} a ${BALANCE.playMax}.` : 'Si la juegas así vale 0 y entra una Diferencia por aclarar a tu mazo.';
+    return `${sello}
+      ${shape ? tipoLine(shape, closing, true) : ''}
+      <div class="falta">${faltaLine}</div>
+      <div class="nota">${esc(cuenta)}</div>`;
   }
   const s = preview.score;
   const notes: string[] = [];
@@ -84,7 +109,7 @@ function dictamen(run: RunState, closing: ClosingState, preview: HandPreview, co
   void run;
   return `
     <div class="sello cuadra nuevo">CUADRA</div>
-    <div class="tipo">${esc(s.poliza ? POLIZA_BY_ID[s.poliza].name : '')}</div>
+    ${s.poliza ? tipoLine(s.poliza, closing, false) : ''}
     ${formula}
     ${aviso}
     ${notes.map((n) => `<div class="nota">${esc(n)}</div>`).join('')}`;
@@ -155,6 +180,7 @@ export function closingView(run: RunState): string {
           : ''
       }
       <div class="spacer"></div>
-      <div class="ayuda">Teclas: 1 a 8 seleccionan, Enter juega, D descarta, Esc limpia</div>
+      <div class="ayuda">Teclas: 1 a 8 seleccionan, Enter juega, D descarta, Esc limpia, ? ayuda</div>
+      <button type="button" class="btn chico ayuda-btn" data-action="help-polizas" title="Tipos de póliza" aria-label="Tipos de póliza">?</button>
     </section>`;
 }

@@ -1,6 +1,7 @@
 // Controles de la partida (GDD §8): copiar/pegar código, exportar/importar archivo y partida nueva.
 import { deserialize, exportCode, importCode, serialize } from '../core/save';
 import { anio } from './chrome';
+import { openDialog } from './dialog';
 import { getRun, notify, replaceRun, startNewRun } from './store';
 
 export function partidaMenu(): string {
@@ -14,23 +15,13 @@ export function partidaMenu(): string {
     </div>`;
 }
 
-function dialog(html: string): HTMLDialogElement {
-  const d = document.createElement('dialog');
-  d.className = 'dialogo';
-  d.innerHTML = html;
-  d.addEventListener('close', () => d.remove());
-  document.body.appendChild(d);
-  d.showModal();
-  return d;
-}
-
 async function copyCode(): Promise<void> {
   const code = await exportCode(getRun(), Date.now());
   try {
     await navigator.clipboard.writeText(code);
     notify('Partida copiada. Pégala en un chat o correo para llevártela.');
   } catch {
-    const d = dialog(`
+    const d = openDialog(`
       <h3>Copia este código</h3>
       <textarea readonly rows="6">${code}</textarea>
       <form method="dialog"><button class="btn primario">Listo</button></form>`);
@@ -39,7 +30,7 @@ async function copyCode(): Promise<void> {
 }
 
 function pasteCode(): void {
-  const d = dialog(`
+  const d = openDialog(`
     <h3>Pegar partida</h3>
     <p>Pega el código que copiaste en la otra computadora. Reemplaza la partida actual.</p>
     <textarea rows="6" placeholder="PD1.…"></textarea>
