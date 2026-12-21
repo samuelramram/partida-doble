@@ -4,6 +4,8 @@ import type { RunState } from './run';
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'partida-doble:save';
 export const BACKUP_KEY = 'partida-doble:save:prev';
+/** Aquí se aparta un guardado que no se pudo abrir (más nuevo o dañado), para que el autoguardado no lo pise. */
+export const INCOMPATIBLE_KEY = 'partida-doble:save:incompatible';
 const CODE_PREFIX = 'PD1.';
 
 export interface SaveFile {
@@ -11,6 +13,16 @@ export interface SaveFile {
   /** Timestamp (ms) del guardado; sirve para el progreso offline de la planta (Fase 2). */
   savedAt: number;
   run: RunState;
+  /** Si el guardado venía de una versión anterior y se migró: de cuál. */
+  migratedFrom?: number;
+}
+
+type Migration = (file: Record<string, unknown>) => Record<string, unknown>;
+
+/** Para pruebas: otra versión actual y otras migraciones. */
+export interface SaveVersioning {
+  version: number;
+  migrations: Record<number, Migration>;
 }
 
 /** Lo mínimo de localStorage que usamos (inyectable para pruebas). */
@@ -24,7 +36,8 @@ export interface KeyValueStore {
  * Migraciones: MIGRATIONS[n] convierte un guardado de la versión n a la n+1.
  * Cuando cambie la forma de RunState, sube SAVE_VERSION y agrega aquí la migración.
  */
-const MIGRATIONS: Record<number, (file: Record<string, unknown>) => Record<string, unknown>> = {};
+const MIGRATIONS: Record<number, Migration> = {};
+const CURRENT: SaveVersioning = { version: SAVE_VERSION, migrations: MIGRATIONS };
 
 export function serialize(run: RunState, now: number): string {
   const file: SaveFile = { saveVersion: SAVE_VERSION, savedAt: now, run };
@@ -44,7 +57,8 @@ function looksLikeRun(run: unknown): run is RunState {
   );
 }
 
-export function deserialize(json: string): SaveFile {
+export function deserialize(json: string, versioning: SaveVersioning = CURRENT): SaveFile {
+  const { version, migrations } = versioning;
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -54,14 +68,20 @@ export function deserialize(json: string): SaveFile {
   if (!raw || typeof raw !== 'object') throw new Error('Guardado inválido');
   let file = raw as Record<string, unknown>;
   if (typeof file.saveVersion !== 'number') throw new Error('Guardado sin versión');
-  if (file.saveVersion > SAVE_VERSION) throw new Error('Guardado de una versión más nueva del juego');
-  while ((file.saveVersion as number) < SAVE_VERSION) {
-    const migrate = MIGRATIONS[file.saveVersion as number];
-    if (!migrate) throw new Error(`No hay migración desde la versión ${file.saveVersion}`);
+  const from = file.saveVersion;
+  if (from > version) throw new SaveTooNewError(from, version);
+  while ((file.saveVersion as number) < version) {
+    const migrate = migrations[file.saveVersion as number];
+    if (!migrate) throw new Error(`No hay migración desde la versión ${file.saveVersion} del guardado`);
     file = { ...migrate(file), saveVersion: (file.saveVersion as number) + 1 };
   }
   if (!looksLikeRun(file.run)) throw new Error('El guardado no trae una partida válida');
-  return { saveVersion: SAVE_VERSION, savedAt: Number(file.savedAt) || 0, run: file.run };
+  return {
+    saveVersion: version,
+    savedAt: Number(file.savedAt) || 0,
+    run: file.run,
+    ...(from < version ? { migratedFrom: from } : {}),
+  };
 }
 
 /** Autoguardado: el guardado anterior pasa a respaldo antes de escribir el nuevo. */
@@ -71,18 +91,57 @@ export function saveToStorage(kv: KeyValueStore, run: RunState, now: number): vo
   kv.setItem(SAVE_KEY, serialize(run, now));
 }
 
+export class SaveTooNewError extends Error {
+  constructor(
+    readonly found: number,
+    readonly current: number,
+  ) {
+    super(`El guardado es de una versión más nueva del juego (guardado v${found}, este juego lee hasta v${current})`);
+  }
+}
+
+export interface OpenedSave {
+  file: SaveFile | null;
+  /** Qué decirle al jugador (migración, respaldo, guardado apartado); null si no hay nada que contar. */
+  notice: string | null;
+}
+
+/**
+ * Abre el autoguardado al arrancar. Si el principal no se puede abrir (más nuevo o dañado), primero lo aparta en
+ * INCOMPATIBLE_KEY, porque el autoguardado lo pisaría, y luego prueba con el respaldo.
+ */
+export function openSave(kv: KeyValueStore, versioning: SaveVersioning = CURRENT): OpenedSave {
+  const main = kv.getItem(SAVE_KEY);
+  if (main === null) return { file: null, notice: null };
+  try {
+    const file = deserialize(main, versioning);
+    const notice =
+      file.migratedFrom !== undefined
+        ? `Tu partida venía de la versión ${file.migratedFrom} del guardado; la actualicé a la ${file.saveVersion}.`
+        : null;
+    return { file, notice };
+  } catch (e) {
+    kv.setItem(INCOMPATIBLE_KEY, main);
+    const why =
+      e instanceof SaveTooNewError
+        ? 'Tu partida guardada es de una versión más nueva del juego (¿página vieja en caché? recarga con Ctrl+F5).'
+        : `Tu partida guardada no se pudo abrir (${e instanceof Error ? e.message : 'error desconocido'}).`;
+    const backup = kv.getItem(BACKUP_KEY);
+    if (backup !== null) {
+      try {
+        const file = deserialize(backup, versioning);
+        return { file, notice: `${why} La aparté sin borrarla y abrí el respaldo anterior.` };
+      } catch {
+        // el respaldo tampoco sirve
+      }
+    }
+    return { file: null, notice: `${why} La aparté sin borrarla y empecé una partida nueva.` };
+  }
+}
+
 /** Carga el guardado; si está corrupto usa el respaldo; si no hay nada, null. */
 export function loadFromStorage(kv: KeyValueStore): SaveFile | null {
-  for (const key of [SAVE_KEY, BACKUP_KEY]) {
-    const json = kv.getItem(key);
-    if (json === null) continue;
-    try {
-      return deserialize(json);
-    } catch {
-      // probamos con el respaldo
-    }
-  }
-  return null;
+  return openSave(kv).file;
 }
 
 // --- Código de texto comprimido ("Copiar partida" / "Pegar partida") ---

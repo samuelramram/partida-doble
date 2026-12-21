@@ -43,11 +43,15 @@ function pasteCode(): void {
       const file = await importCode(d.querySelector('textarea')!.value);
       replaceRun(file.run);
       d.close();
-      notify('Partida cargada.');
+      notify(migratedNote(file.migratedFrom) ?? 'Partida cargada.');
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Ese código no sirve');
     }
   });
+}
+
+function migratedNote(from: number | undefined): string | null {
+  return from === undefined ? null : `Partida cargada. Venía de la versión ${from} del guardado; la actualicé.`;
 }
 
 function exportFile(): void {
@@ -69,7 +73,11 @@ function importFile(): void {
     if (!f) return;
     try {
       const file = deserialize(await f.text());
-      if (window.confirm('¿Reemplazar la partida actual con la del archivo?')) replaceRun(file.run);
+      if (window.confirm('¿Reemplazar la partida actual con la del archivo?')) {
+        replaceRun(file.run);
+        const note = migratedNote(file.migratedFrom);
+        if (note) notify(note);
+      }
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Ese archivo no es una partida');
     }

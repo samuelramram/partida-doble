@@ -810,3 +810,19 @@ button {
 .dialogo form .btn {
   margin-top: 10px;
 }
+
+/* ---------- versión del build (esquina) ---------- */
+.version {
+  position: fixed;
+  right: 6px;
+  bottom: 1px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--grafito-suave);
+  opacity: 0.75;
+  pointer-events: none;
+  user-select: none;
+}
+body.en-panico .version {
+  display: none; /* en la hoja de Excel no se asoma el juego */
+}
