@@ -144,6 +144,8 @@ export interface PlayResult {
   score: HandScore;
   /** Motivo si el jefe anuló la mano. */
   annulled: string | null;
+  /** Motivo si el jefe dejó la mano a la mitad (IMSS). */
+  halved: string | null;
 }
 
 const ZERO_SCORE: HandScore = { poliza: null, sumCargos: 0, chips: 0, mult: 0, points: 0, triggered: [] };
@@ -156,10 +158,14 @@ export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult
   if (!ev.ok) throw new Error(`Mano no jugable: ${ev.error}`);
 
   const skipBoss = state.ignoreBossFirstHand && state.history.length === 0;
-  const annulled = skipBoss ? null : checkBossRule(state.boss, cards);
-  const score = annulled
+  const violation = skipBoss ? null : checkBossRule(state.boss, cards);
+  const halfRule = state.boss !== null && BOSSES[state.boss].ruleEffect === 'mitad';
+  const annulled = halfRule ? null : violation;
+  const halved = halfRule ? violation : null;
+  let score = annulled
     ? { ...ZERO_SCORE, sumCargos: ev.sumC }
     : scoreHand(ev, { jokers: state.jokers, money: state.money, polizaLevels: state.polizaLevels });
+  if (halved) score = { ...score, points: Math.floor(score.points / 2) };
   state.jokers = onHandPlayed(state.jokers, { balanced: ev.balanced, poliza: score.poliza });
 
   const newId = () => `${state.idPrefix}-x${state.nextId++}`;
@@ -170,7 +176,7 @@ export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult
   state.handsLeft -= 1;
   refill(state);
   updateStatus(state);
-  return { state, eval: ev, score, annulled };
+  return { state, eval: ev, score, annulled, halved };
 }
 
 export function discard(prev: ClosingState, ids: readonly string[]): ClosingState {

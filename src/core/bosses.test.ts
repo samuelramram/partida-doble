@@ -37,8 +37,8 @@ describe('SAT: IVA sin su contraparte anula la mano', () => {
   });
 });
 
-describe('IMSS: cada mano debe incluir Sueldos', () => {
-  it('sin Sueldos anula; con Sueldos pasa', () => {
+describe('IMSS: las manos sin Sueldos valen la mitad', () => {
+  it('sin Sueldos rompe la regla; con Sueldos pasa', () => {
     expect(checkBossRule('imss', buildTransaction('pago', 'p', 8).cards)).toBeTruthy();
     expect(checkBossRule('imss', buildTransaction('nomina', 'n', 8).cards)).toBeNull();
   });
@@ -77,23 +77,33 @@ describe('jefes en el cierre', () => {
     startClosing({ cards: deck(), target: 1000, rngState: 1, idPrefix: 'e1m6', shuffle: false, boss: 'imss', ...extra });
 
   it('una mano anulada vale 0, gasta la mano y no deja Diferencia por aclarar', () => {
-    const r = playHand(start(), ['p1-0', 'p1-1']);
+    const r = playHand(start({ boss: 'auditor' }), ['p1-0', 'p1-1']); // 2 cuentas
     expect(r.score.points).toBe(0);
     expect(r.annulled).toBeTruthy();
+    expect(r.halved).toBeNull();
     expect(r.state.handsLeft).toBe(3);
     expect(r.state.newAclarar).toEqual([]);
+  });
+
+  it('IMSS: una mano sin Sueldos vale la mitad (no se anula)', () => {
+    const r = playHand(start(), ['p1-0', 'p1-1']); // egresos 26 ⇒ 13
+    expect(r.annulled).toBeNull();
+    expect(r.halved).toBeTruthy();
+    expect(r.score.points).toBe(13);
+    expect(r.state.score).toBe(13);
   });
 
   it('una mano que cumple la regla puntúa normal', () => {
     const r = playHand(start(), ['n1-0', 'n1-1']);
     expect(r.annulled).toBeNull();
+    expect(r.halved).toBeNull();
     expect(r.score.points).toBe(26);
   });
 
   it('Licenciado fiscalista ignora la regla solo en la primera mano', () => {
     const s0 = startClosing({
       cards: [...deck(), ...buildTransaction('pago', 'p2', 5).cards],
-      target: 1000, rngState: 1, idPrefix: 'x', shuffle: false, boss: 'imss',
+      target: 1000, rngState: 1, idPrefix: 'x', shuffle: false, boss: 'auditor',
       jokers: [newJoker('fiscalista', 'f')],
     });
     const r1 = playHand(s0, ['p1-0', 'p1-1']);
@@ -101,6 +111,11 @@ describe('jefes en el cierre', () => {
     expect(r1.score.points).toBe(26);
     const r2 = playHand(r1.state, ['p2-0', 'p2-1']);
     expect(r2.annulled).toBeTruthy();
+  });
+
+  it('Licenciado fiscalista también evita la mitad del IMSS en la primera mano', () => {
+    const s0 = start({ jokers: [newJoker('fiscalista', 'f')] });
+    expect(playHand(s0, ['p1-0', 'p1-1']).score.points).toBe(26);
   });
 
   it('el estado expone si los montos van ocultos (El Dueño)', () => {

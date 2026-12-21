@@ -334,7 +334,7 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 ### 11.3 Jefes: interpretación de reglas (v0.3, llamada del builder)
 - **Mano anulada por un jefe:** vale 0 y gasta la mano, pero no deja Diferencia por aclarar (no descuadró, la rechazaron).
 - **SAT:** una carta de IVA solo vale si en la mano va otra carta **de su misma transacción**.
-- **IMSS:** el mes trae **3 nóminas extra** (si no, no hay Sueldos para 4 manos).
+- **IMSS (decisión de Samuel):** una mano sin Sueldos **vale la mitad** en vez de anularse, y el mes trae **3 nóminas extra**. Anularla era un muro: obligaba a jugar puras pólizas de nómina chicas.
 - **Auditor:** una mano con cuenta puente se anula.
 - **Licenciado fiscalista:** ignora la regla de mano del jefe en la primera mano (no la meta ×2 del Dueño).
 - **Premio por vencer a un jefe (Fase 1):** un comodín raro gratis en la siguiente tienda.

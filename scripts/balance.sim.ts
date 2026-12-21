@@ -85,8 +85,11 @@ it('simulación de un ejercicio', () => {
         for (const sub of subsets(s.hand, 2, 6)) {
           const ev = evaluateHand(sub, s.puenteCap);
           if (!ev.ok || !ev.balanced) continue;
-          if (!ignore && checkBossRule(s.boss, sub)) continue;
-          const p = scoreHand(ev, { jokers: s.jokers, money: s.money, polizaLevels: s.polizaLevels }).points;
+          const broke = !ignore && checkBossRule(s.boss, sub) !== null;
+          const half = s.boss !== null && BOSSES[s.boss].ruleEffect === 'mitad';
+          if (broke && !half) continue;
+          const full = scoreHand(ev, { jokers: s.jokers, money: s.money, polizaLevels: s.polizaLevels }).points;
+          const p = broke ? Math.floor(full / 2) : full;
           if (p > bp) {
             bp = p;
             best = sub.map((c) => c.id);

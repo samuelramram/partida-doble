@@ -11,6 +11,8 @@ export interface BossDef {
   name: string;
   text: string;
   rule?: BossRule;
+  /** Qué pasa si una mano rompe la regla: se anula (default) o vale la mitad. */
+  ruleEffect?: 'anula' | 'mitad';
   /** Transacciones extra que trae el mes del jefe. */
   extraTx?: Partial<Record<TxKind, number>>;
   targetMult?: number;
@@ -28,8 +30,9 @@ export const BOSSES: Record<BossId, BossDef> = {
   },
   imss: {
     name: 'IMSS – Revisión de SBC',
-    text: 'Cada mano debe incluir al menos una carta de Sueldos. Este mes hay 3 nóminas extra.',
+    text: 'Las manos sin Sueldos valen la mitad. Este mes hay 3 nóminas extra.',
     rule: 'requiereSueldos',
+    ruleEffect: 'mitad',
     extraTx: { nomina: 3 },
   },
   auditor: {

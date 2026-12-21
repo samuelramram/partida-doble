@@ -4,7 +4,7 @@ import { isPuente, type Card } from './cards';
 
 const IVA = new Set(['ivaAcreditable', 'ivaTrasladado']);
 
-/** Motivo por el que el jefe anula la mano, o null si pasa. */
+/** Motivo por el que la mano rompe la regla del jefe, o null si pasa. El efecto lo define el jefe. */
 export function checkBossRule(boss: BossId | null, cards: readonly Card[]): string | null {
   if (!boss) return null;
   const def = BOSSES[boss];
@@ -16,7 +16,7 @@ export function checkBossRule(boss: BossId | null, cards: readonly Card[]): stri
       return huerfana ? 'El SAT encontró IVA sin su contraparte' : null;
     }
     case 'requiereSueldos':
-      return cards.some((c) => c.account === 'sueldos') ? null : 'El IMSS pide Sueldos en cada mano';
+      return cards.some((c) => c.account === 'sueldos') ? null : 'El IMSS pide Sueldos: la mano vale la mitad';
     case 'auditor':
       if (cards.some(isPuente)) return 'El auditor no acepta cuentas puente';
       return new Set(cards.map((c) => c.account)).size >= (def.minAccounts ?? 3)
