@@ -1,7 +1,7 @@
 // Folios de transacción: una etiqueta corta por transacción (C-07, V-03…) y un color de borde
 // compartido por sus cartas hermanas, para reconocerlas en la mano.
 import { BALANCE } from '../data/balance';
-import type { TxKind } from '../data/transactions';
+import { TX_KINDS, TX_TEMPLATES, type TxKind } from '../data/transactions';
 import type { Card } from './cards';
 
 const PREFIX: Record<TxKind, string> = {
@@ -55,4 +55,29 @@ export function handFolioColors(hand: readonly Card[], folios: Record<string, Fo
     out[id] = c;
   }
   return out;
+}
+
+/**
+ * Tipo de una transacción a partir de sus cartas (para guardados viejos, sin txKind): el único tipo cuya plantilla
+ * trae todas esas cuentas con ese lado. Una cobranza se reconoce por su liga a la venta. Si encaja en varios, undefined.
+ */
+export function inferTxKind(cards: readonly Card[]): TxKind | undefined {
+  if (cards.some((c) => c.linkTx)) return 'cobranza';
+  const fits = TX_KINDS.filter((kind) =>
+    cards.every((c) => TX_TEMPLATES[kind].lines.some((l) => l.account === c.account && l.side === c.side)),
+  );
+  return fits.length === 1 ? fits[0] : undefined;
+}
+
+/** Pone txKind a las cartas que no lo traen, deduciéndolo por transacción (todas las hermanas juntas). */
+export function withInferredKinds(groups: readonly (readonly Card[])[]): Card[][] {
+  const byTx = new Map<string, Card[]>();
+  for (const c of groups.flat()) if (c.txId && !c.txKind) byTx.set(c.txId, [...(byTx.get(c.txId) ?? []), c]);
+  const kinds = new Map([...byTx].map(([id, cards]) => [id, inferTxKind(cards)]));
+  return groups.map((cards) =>
+    cards.map((c) => {
+      const k = c.txId && !c.txKind ? kinds.get(c.txId) : undefined;
+      return k ? { ...c, txKind: k } : { ...c };
+    }),
+  );
 }

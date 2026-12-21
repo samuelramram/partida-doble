@@ -30,6 +30,7 @@ export function topbar(run: RunState): string {
       </span>
       <span class="dato">Utilidad <b>${money(run.wallet.money)}</b></span>
       <span class="dato">Deuda <b>${money(run.debt)}</b></span>
+      <button type="button" class="btn chico menu-btn" data-action="open-menu" title="Copiar, pegar, exportar o empezar una nueva partida">Menú</button>
     </header>`;
 }
 

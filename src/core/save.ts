@@ -1,7 +1,9 @@
 // Guardado (GDD §8): JSON versionado, autoguardado con respaldo y código "Copiar/Pegar partida".
+import type { Card } from './cards';
+import { assignFolios, withInferredKinds } from './folios';
 import type { RunState } from './run';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'partida-doble:save';
 export const BACKUP_KEY = 'partida-doble:save:prev';
 /** Aquí se aparta un guardado que no se pudo abrir (más nuevo o dañado), para que el autoguardado no lo pise. */
@@ -36,7 +38,33 @@ export interface KeyValueStore {
  * Migraciones: MIGRATIONS[n] convierte un guardado de la versión n a la n+1.
  * Cuando cambie la forma de RunState, sube SAVE_VERSION y agrega aquí la migración.
  */
-const MIGRATIONS: Record<number, Migration> = {};
+const MIGRATIONS: Record<number, Migration> = {
+  // v1 → v2: llegan los folios. Las cartas de cada transacción recuperan su tipo (deducido por sus cuentas)
+  // y el cierre en curso, su tabla de folios.
+  1: (file) => {
+    const run = { ...((file.run ?? {}) as Record<string, unknown>) };
+    const closing = run.closing ? { ...(run.closing as Record<string, unknown>) } : null;
+    const wallet = run.wallet ? { ...(run.wallet as Record<string, unknown>) } : null;
+    const piles = ['hand', 'drawPile', 'played', 'discarded', 'newAclarar', 'clearedByBecario'] as const;
+    const groups: Card[][] = [
+      ...piles.map((k) => (closing?.[k] as Card[] | undefined) ?? []),
+      (wallet?.carry as Card[] | undefined) ?? [],
+    ];
+    const fixed = withInferredKinds(groups);
+    if (closing) {
+      piles.forEach((k, i) => {
+        if (Array.isArray(closing[k])) closing[k] = fixed[i];
+      });
+      closing.folios = assignFolios(fixed.slice(0, piles.length).flat());
+      run.closing = closing;
+    }
+    if (wallet && Array.isArray(wallet.carry)) {
+      wallet.carry = fixed[piles.length];
+      run.wallet = wallet;
+    }
+    return { ...file, run };
+  },
+};
 const CURRENT: SaveVersioning = { version: SAVE_VERSION, migrations: MIGRATIONS };
 
 export function serialize(run: RunState, now: number): string {
