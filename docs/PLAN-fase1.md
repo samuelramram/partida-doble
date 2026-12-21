@@ -27,7 +27,7 @@ Cada bloque: prueba primero (Vitest), luego lógica. Todo `src/core/` es puro y 
 | 16 | Modo pánico (F9 / doble Esc): skin Excel con datos reales, título y favicon | `ui/panic/` | cambio instantáneo ida y vuelta |
 
 ## Estado
-- ✅ Bloques 0–9 (núcleo del cierre + comodines y Capacitación). `npm run sim` para checar balance.
+- ✅ Bloques 0–11 (núcleo del cierre, comodines, Capacitación, jefes y tienda). `npm run sim` para checar balance.
 
 ## Llamadas del builder (todas en `balance.ts`, corregibles)
 - Utilidad al aprobar: base $6 + $2 por mano sin usar + $1 por cada 25 % de excedente sobre la meta (tope +$5). $6 iniciales y tienda de arranque.
@@ -35,6 +35,7 @@ Cada bloque: prueba primero (Vitest), luego lógica. Todo `src/core/` es puro y 
 - Mazo base inicial: 2 cartas puente + ~4 cartas neutras ("Capital social", etc.).
 - Monto de "Diferencia por aclarar" / "Partida por aclarar": el monto original redondeado a un número "feo" (primo entre 7 y 37).
 - Generador falso: 8–11 transacciones por mes, sube 1 cada 3 meses.
+- Tienda: 3 comodines (común ×3 de peso, rara ×1), 2 cartas permanentes, re-roll $2 (+$1 cada uno), Capacitación $3, depuración $3, vender comodín = mitad de precio. Premio de jefe: comodín raro gratis.
 
 ## Lo que necesita Samuel (fuera del código)
 - En GitHub: Settings → Pages → Source: **GitHub Actions** (una vez) para que el workflow publique.

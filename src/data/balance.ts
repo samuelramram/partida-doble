@@ -34,6 +34,16 @@ export const BALANCE = {
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
   capacitacionPrice: 3,
 
+  // --- Tienda (GDD §5.5) ---
+  jokerSlots: 5,
+  shopJokerOffers: 3,
+  shopCardOffers: 2,
+  rerollBase: 2,
+  rerollStep: 1, // cada re-roll sube $1 (se reinicia con cada tienda)
+  depuracionPrice: 3,
+  sellRatio: 0.5, // vender un comodín regresa la mitad de su precio
+  rarityWeights: { comun: 3, rara: 1 },
+
   // --- Economía de fin de mes (llamadas del builder, docs/PLAN-fase1.md) ---
   utilidadBase: 6,
   utilidadPerHandLeft: 2,

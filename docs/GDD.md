@@ -337,6 +337,8 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **IMSS:** el mes trae **3 nóminas extra** (si no, no hay Sueldos para 4 manos).
 - **Auditor:** una mano con cuenta puente se anula.
 - **Licenciado fiscalista:** ignora la regla de mano del jefe en la primera mano (no la meta ×2 del Dueño).
+- **Premio por vencer a un jefe (Fase 1):** un comodín raro gratis en la siguiente tienda.
+- **Vender comodines** en la tienda por la mitad de su precio (si no, con 5 espacios llenos no hay forma de cambiar).
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.
