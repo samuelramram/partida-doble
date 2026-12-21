@@ -1,0 +1,319 @@
+# PARTIDA DOBLE — Documento de diseño (GDD)
+
+> Nombre de trabajo. Versión 0.1 — 21 dic 2026.
+> Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
+> Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
+
+---
+
+## 1. Visión
+
+Diriges una planta de cajas plegadizas y llevas su contabilidad. La planta corre sola mientras trabajas de verdad: tú la diseñas y la ajustas como un Factorio de bolsillo. Cuando la planta completa los pedidos del mes, llega el **cierre**: un deckbuilder estilo Balatro donde tus cartas son los movimientos contables que la planta generó, y cada mano tiene que **cuadrar** (cargos = abonos).
+
+Si operaste bien, llegas al cierre con un mazo sano. Si la operaste a lo loco, te toca cuadrar un desmadre.
+
+### Pilares
+1. **Dos ritmos.** El cierre se juega en ratos de 5–15 min. La planta se diseña en ratos largos y corre sola.
+2. **La planta fabrica tu mazo.** Todo lo que pasa en piso se vuelve carta.
+3. **La partida doble es la regla madre.** Una mano vale solo si cuadra.
+4. **Respeta tu chamba.** Nada se pierde por ausencia, todo se guarda solo y una tecla lo convierte en Excel.
+5. **Humor godín.** SAT, IMSS, el auditor, el dueño y la merma como personajes.
+
+### Objetivos
+- Engancharse en sesiones cortas e impredecibles.
+- Profundidad real en la planta (cuellos de botella, merma, capacidad).
+- Un puzzle de puntaje adictivo en el cierre.
+- Correr en la PC del trabajo: navegador, sin instalar nada, un solo archivo.
+
+### No-objetivos (por ahora)
+- Multijugador (posible después con un amigo: el guardado debe ser serializable para permitir ranking/async más adelante).
+- IA en tiempo de ejecución (sin API keys en la PC del trabajo).
+- Mapas grandes, 3D o pixel art (la capa visual se puede cambiar después sin tocar la lógica).
+
+### Anti-objetivos (si pasa esto, fracasó aunque funcione)
+- Que la planta exija atención constante o castigue por no verla 20 minutos.
+- Que una sesión corta termine sin poder guardar o a media acción perdida.
+- Que el cierre se vuelva aritmética tediosa: los montos se mantienen chicos (enteros de 1 a ~40, en "miles").
+- Que se vea sospechoso en pantalla sin forma rápida de ocultarlo.
+
+---
+
+## 2. Loop principal
+
+```
+        ┌───────────── EJERCICIO FISCAL (run) = 12 meses ─────────────┐
+        │                                                             │
+ Inicio de mes ──► Llegan pedidos ──► PLANTA produce (idle + diseño)  │
+        ▲                                   │                         │
+        │                     Pedidos completos                       │
+        │                                   ▼                         │
+        │        CIERRE MENSUAL (deckbuilder, cartas = movimientos)   │
+        │                                   │                         │
+        │          ¿Llegaste a la meta de cuadre?                     │
+        │            sí ─► Utilidad ($) ─► Tienda: máquinas, mejoras, │
+        │            │                     comodines                  │
+        │            no ─► Multa / recargos / crédito caro            │
+        └────────────┴── siguiente mes ────────────────────────────────┘
+   Cada trimestre (meses 3, 6, 9, 12): el cierre es contra un JEFE.
+```
+
+- **El mes termina cuando se embarcan todos los pedidos del mes** (decisión: "por producción"). Un modo "tú decides cuándo cerrar" queda para después.
+- Mejorar la planta hace que los meses se completen más rápido en tiempo real: más cierres, más juego.
+
+---
+
+## 3. La planta (capa Factorio de bolsillo)
+
+### 3.1 Espacio
+- Nave en cuadrícula **16 × 10** celdas (ampliable con mejoras de "renta de bodega").
+- Cada máquina ocupa 1×1 a 3×2 celdas. Las **bandas** conectan salidas con entradas (1 celda, con dirección).
+- Todo cabe en una pantalla de 1366×768 sin scroll.
+
+### 3.2 Proceso y máquinas
+Flujo de una caja plegadiza:
+
+```
+Almacén MP (cartón) → Impresora offset → [Barnizadora/Laminadora] → Suajadora → Pegadora → Embarque
+```
+
+| Máquina | Entrada → Salida | Stats clave |
+|---|---|---|
+| Almacén MP | compras → pliegos | capacidad |
+| Impresora offset | pliego → pliego impreso | velocidad, merma %, setup por cambio de trabajo |
+| Barnizadora | impreso → impreso barnizado | velocidad, merma % (solo cajas premium) |
+| Suajadora | impreso → piezas suajadas (N por pliego) | velocidad, merma %, prob. de atasco |
+| Pegadora | suajada → caja pegada | velocidad (suele ser cuello de botella), merma % |
+| Embarque | cajas → pedido entregado | — |
+
+Cada máquina tiene **niveles** (1–3) que mejoran velocidad, merma o confiabilidad. Pueden existir varias del mismo tipo en paralelo.
+
+### 3.3 Operadores
+- Cada máquina necesita 1 operador asignado para correr; sin operador, se para.
+- Los operadores cuestan nómina (que se vuelve carta en el cierre).
+- Rasgos simples por operador (MVP: ninguno; Fase 3: "rápido", "cuidadoso", "faltista").
+
+### 3.4 Pedidos
+- Al iniciar el mes llegan **2–4 pedidos** (cliente ficticio, cantidad, tipo de caja, precio, IVA).
+- Tipos de caja: **sencilla** (impresión + suaje + pegado) y **premium** (+ barniz, mejor precio).
+- Puedes aceptar pedidos extra durante el mes (eventos). Aceptar más = más ventas y más presión en la línea.
+
+### 3.5 Simulación
+- **Determinista con semilla.** Tick fijo (ej. 1 tick = 1 seg real cuando la pestaña está abierta).
+- **Progreso offline:** al volver, se calcula lo transcurrido con el tiempo real desde el último guardado (tope configurable, inicial 16 h). Para eficiencia, la simulación offline puede resolverse por lotes en vez de tick a tick.
+- **Ritmo inicial (afinable):** con la línea inicial, el primer mes se completa en ~3–4 h de planta corriendo. Una planta optimizada debería bajar a ~1 h.
+
+### 3.6 Fallas y eventos (idle con eventos)
+- Fallas: atasco de suajadora, tinta mal en impresión, pegadora descalibrada. Frenan la máquina o suben su merma hasta que las atiendes (un clic + costo de mantenimiento).
+- Eventos: "Cliente pide 20 mil cajas urgentes", "Proveedor de cartón sube precio", "Falta un operador hoy".
+- Los eventos pendientes se ven en el **título de la pestaña** (`🔴 2 · Partida Doble` o, en modo pánico, `(2) Conciliación_dic.xlsx`).
+- Ignorar un evento nunca causa desastre instantáneo: su efecto se acumula gradualmente.
+
+---
+
+## 4. Cómo la planta fabrica el mazo
+
+Cada transacción de la planta genera **movimientos**. Cada movimiento es una carta con: cuenta, naturaleza (cargo/abono), monto entero, familia de cuenta.
+
+| Lo que pasó en la planta | Cartas que genera (ejemplo con montos chicos) |
+|---|---|
+| Compra de cartón | Inventario MP **C** 10 · IVA acreditable **C** 2 · Proveedores **A** 12 |
+| Embarque de pedido | Clientes **C** 23 · Ventas **A** 20 · IVA trasladado **A** 3 |
+| Merma | Costo de merma **C** 4 · Inventario MP **A** 4 |
+| Nómina de operadores | Sueldos **C** 8 · Bancos **A** 8 |
+| Reparación de falla | Mantenimiento **C** 3 · Bancos **A** 3 |
+| Cobranza | Bancos **C** 23 · Clientes **A** 23 |
+| Pago a proveedor | Proveedores **C** 12 · Bancos **A** 12 |
+
+- Los montos se escalan para quedar en enteros de 1 a ~40. El IVA se redondea y el monto de la contraparte se calcula para que cada transacción cuadre por sí sola.
+- **Mazo del cierre** = movimientos del mes + mazo base (cartas permanentes compradas) + cartas de atraso/diferencias pendientes.
+- Las cartas de una misma transacción quedan separadas en el mazo: el reto es reunir combinaciones que cuadren.
+
+---
+
+## 5. El cierre (capa Balatro con partida doble)
+
+### 5.1 Reglas de una mano
+- Robas **8 cartas**. Por mes tienes **4 manos** y **3 descartes** (afinable; comodines los cambian).
+- Juegas de **2 a 6 cartas**.
+- **La mano es válida si Σ cargos = Σ abonos.**
+- **Cuentas puente** (Deudores diversos / Acreedores diversos): comodín de monto variable que absorbe la diferencia, pero deja una carta **"Partida por aclarar"** en el mazo para meses siguientes.
+- Mano descuadrada: puntúa 0 y mete una carta **"Diferencia por aclarar"** al mazo (estorba, monto feo).
+
+### 5.2 Puntaje
+```
+Puntos = (Σ cargos de la mano + fichas de bonos) × Multiplicador
+```
+El multiplicador base sale del **tipo de póliza** que formaste (los "pokers" del juego):
+
+| Tipo de póliza | Condición | Fichas | Mult |
+|---|---|---|---|
+| Asiento simple | cualquier mano válida | +0 | ×1 |
+| Póliza de egresos | incluye Bancos en abono | +5 | ×2 |
+| Póliza de ingresos | incluye Bancos en cargo | +5 | ×2 |
+| Póliza de compras | Inventario + IVA acreditable + Proveedores | +10 | ×3 |
+| Póliza de ventas | Clientes + Ventas + IVA trasladado | +15 | ×3 |
+| Ciclo completo | venta y su cobranza en la misma mano | +25 | ×5 |
+| Póliza perfecta | 6 cartas, 6 cuentas distintas, cuadre exacto sin puente | +40 | ×8 |
+
+(Tabla inicial, afinable. El builder puede agregar tipos si mantienen la lógica contable.)
+
+### 5.3 Meta del mes
+- Cada mes tiene una **meta de cuadre** (puntos). Sube mes a mes (curva afinable; inicial: 300, ×1.35 por mes).
+- Llegas a la meta → el mes se aprueba, ganas **Utilidad ($)** según puntos excedentes + manos sin usar.
+- No llegas → **multa** ($ negativo). Si el saldo de $ queda negativo, entra **crédito bancario** con interés que genera cartas de "Intereses" en meses siguientes. Si la deuda pasa un umbral, **clausura**: termina la run.
+
+### 5.4 Comodines ("Políticas y personal")
+Máximo **5** activos. Ejemplos iniciales:
+- **Auxiliar meticuloso:** ×1.5 mult si la mano cuadra sin cuenta puente.
+- **Contralor:** +1 descarte por mes.
+- **CFDI 4.0 al día:** las cartas de IVA dan +5 fichas cada una.
+- **Proveedor de confianza:** las pólizas de compras dan ×2 mult extra.
+- **Cobrador implacable:** cada carta de Bancos en cargo da +8 fichas.
+- **Becario:** al inicio del cierre, convierte 1 carta de "Diferencia por aclarar" en Asiento simple.
+- **Software de contabilidad:** ves las 3 siguientes cartas del mazo.
+- **Licenciado fiscalista:** ignora la regla del jefe en la primera mano.
+
+### 5.5 Tienda (entre meses)
+Una sola moneda: **$ Utilidad**. Se gasta en:
+- Máquinas nuevas o mejoras de nivel (planta).
+- Operadores (contratar).
+- Comodines (3 ofrecidos al azar, re-roll con costo).
+- Cartas permanentes para el mazo base (ej. "Capital social", "Préstamo de socios" — montos útiles para cuadrar).
+- Quitar cartas malas del mazo ("Depuración de cuentas").
+
+### 5.6 Jefes trimestrales
+| Mes | Jefe | Regla especial del cierre |
+|---|---|---|
+| 3 | **SAT – Vigilancia profunda** | Las cartas de IVA sin su contraparte en la misma mano anulan la mano. |
+| 6 | **IMSS – Revisión de SBC** | Cada mano debe incluir al menos una carta de Sueldos. |
+| 9 | **Auditor externo** | Solo valen manos con 3+ cuentas distintas; las cuentas puente están prohibidas. |
+| 12 | **El Dueño** | Meta ×2 y los montos de las cartas se ven hasta que las seleccionas. |
+
+Vencer a un jefe da un premio grande (comodín raro o máquina gratis).
+
+---
+
+## 6. Ejercicio fiscal y progresión
+
+### 6.1 Dos capas de progreso (decisión de Samuel)
+- **La planta es tycoon/idle persistente.** Crece para siempre: máquinas, niveles, operadores y layout se conservan entre ejercicios.
+- **El cierre es roguelike infinito.** Cada ejercicio fiscal (12 meses) es una run. Al terminar uno empieza el siguiente (2027, 2028, 2029…) sin fin, y cada run debe sentirse distinta.
+
+### 6.2 Qué se conserva y qué se reinicia en cada ejercicio
+| Se conserva | Se reinicia |
+|---|---|
+| Planta completa (máquinas, layout, operadores) | Comodines activos |
+| Desbloqueos (comodines, cartas, jefes nuevos en el pool) | Mazo base comprado (vuelve al mazo inicial del régimen) |
+| Historial y récords | Deuda y multas del ejercicio |
+| Capital base según régimen | $ Utilidad acumulada (se convierte en "reinversión" para la planta al cierre del ejercicio) |
+
+### 6.3 Escalamiento infinito: el régimen fiscal
+Para que una planta poderosa no vuelva triviales los cierres, la dificultad escala con el tamaño de la empresa:
+- **Régimen** según capacidad instalada: RESICO → Persona moral → Mediana empresa → Gran contribuyente → Grupo corporativo → (niveles infinitos: "Gran contribuyente II, III…").
+- Cada régimen sube metas, agrega reglas permanentes ("Gran contribuyente: dictamen fiscal obligatorio, el mes 12 tiene jefe doble") y desbloquea comodines y cartas más potentes.
+- Las metas mensuales escalan con el número de ejercicio y con el régimen (fórmula en `balance.ts`, sin tope).
+
+### 6.4 Variedad por run
+- **Reforma fiscal del ejercicio:** cada run arranca con 1–2 modificadores al azar de un pool (ej. "IVA al 18%: las cartas de IVA valen más pero cuestan cuadrar", "Deducción inmediata: las compras de maquinaria dan fichas extra", "Año electoral: el SAT relajado los primeros 6 meses", "Inflación: todos los montos +20%").
+- **Pool de jefes:** cada trimestre sale uno al azar de un pool que crece con desbloqueos (SAT, IMSS, Auditor externo, El Dueño, INFONAVIT, Cliente moroso, Banco, Sindicato, Protección Civil, Proveedor único…). Fin de ejercicio siempre tiene un jefe mayor.
+- **Mazo inicial según régimen** y, más adelante, "giros" opcionales del ejercicio (exportación, alimentos, farmacéutica) con cartas propias.
+- **Semilla visible** para repetir o compartir un ejercicio.
+- Al terminar: pantalla de **estados financieros del ejercicio** con los números de la run, calificación y récord.
+
+### 6.5 Perder
+- Clausura (deuda sobre el umbral o jefe mayor no vencido): termina el ejercicio. La planta sobrevive pero **embargan la máquina más cara** y el siguiente ejercicio arranca con capital reducido. Duele sin borrar el progreso tycoon.
+
+---
+
+## 7. Interfaz y estilo
+
+### 7.1 Estilo principal: diagrama limpio y animado
+- Máquinas como bloques con ícono y barra de estado (velocidad, merma, falla).
+- El flujo se ve como cajitas o puntos que avanzan por las bandas.
+- Paleta sobria, tipografía clara, nada chillón. Referencia de vibra: *shapez*, *Mini Metro*.
+- Cartas del cierre: rectángulos tipo ficha contable con cuenta, C/A y monto grande y legible. C en un color, A en otro.
+
+### 7.2 Pantallas
+1. **Planta**: cuadrícula, panel lateral de máquina seleccionada, barra superior ($, mes, pedidos y progreso, eventos 🔴).
+2. **Cierre**: mano, zona de juego con indicador de cuadre (Σ C vs Σ A en vivo), meta del mes, comodines arriba, manos/descartes restantes.
+3. **Tienda**: entre meses.
+4. **Estados financieros**: fin de ejercicio.
+
+### 7.3 Modo pánico (skin de Excel)
+- Tecla rápida (**F9** o **Esc** dos veces) que cambia **instantáneamente** a una vista que parece hoja de cálculo: cuadrícula con columnas A, B, C…, barra de fórmulas, pestañas de hojas abajo.
+- Muestra datos reales del estado del juego en formato tabla (pedidos, saldos), así que se puede seguir viendo sin delatarse.
+- El título de la pestaña cambia a algo tipo `Conciliación_dic.xlsx`. El favicon también.
+- La simulación sigue corriendo. Misma tecla para regresar.
+
+---
+
+## 8. Técnica (decisiones de construcción)
+
+- **Stack:** TypeScript + Vite. Sin framework pesado; DOM/CSS para UI y cartas, **Canvas 2D** para la planta.
+- **Entrega:** build a **un solo `index.html`** autocontenido (`vite-plugin-singlefile`). Se abre desde USB, carpeta local o GitHub Pages. Cero instalación en la PC del trabajo.
+- **Arquitectura:** lógica separada del render.
+  - `src/core/` — reglas puras y deterministas (simulación de planta, generación de cartas, validación de cuadre, puntaje, jefes). Sin DOM. Con semilla de RNG.
+  - `src/ui/` — render y entrada.
+  - `src/data/` — definiciones de máquinas, cartas, comodines, jefes y eventos en archivos de datos, para agregar contenido sin tocar lógica.
+- **Pruebas:** Vitest sobre `core/` (cuadre, puntaje por tipo de póliza, generación de cartas por transacción, simulación offline determinista).
+- **Guardado:** `localStorage` con autoguardado en cada acción + exportar/importar JSON (respaldo y portabilidad entre PCs). Estado versionado (`saveVersion`) con migraciones.
+- **Jugar en dos PCs (casa y oficina):**
+  - Hosting en **GitHub Pages** desde el repo `samuelramram/partida-doble`, publicado en `https://samuelramram.github.io/partida-doble/`. La misma URL en ambas PCs; un workflow de GitHub Actions hace el build y publica en cada push a `main`. Respaldo: el `index.html` en USB.
+  - Vite debe usar `base: '/partida-doble/'` para que las rutas funcionen en Pages.
+  - **Fase 1:** botones "Copiar partida" / "Pegar partida" que exportan el guardado como un texto corto comprimido (pegable en un chat, correo o nota) + exportar/importar archivo JSON.
+  - **Fase 2+:** sincronización automática en la nube (Supabase plan gratis con login por enlace al correo). Al abrir, el juego baja la partida más reciente; al guardar, la sube. Regla de conflicto: gana el guardado con timestamp más nuevo, y se avisa si las dos PCs tienen cambios sin sincronizar.
+  - El progreso offline de la planta se calcula con el timestamp del guardado, así que corre igual sin importar en qué PC abras.
+- **Rendimiento:** debe correr fluido en una PC de oficina modesta. Simulación offline resuelta por lotes.
+- **Constantes de balance** en un solo archivo (`src/data/balance.ts`) para afinar sin buscar números regados.
+
+---
+
+## 9. Fases de construcción
+
+### Fase 1 — El cierre jugable (MVP del puzzle)
+- Mazo generado por un **generador falso de transacciones** (sin planta todavía) a partir de un mes simulado.
+- Reglas de mano, cuadre en vivo, tipos de póliza, puntaje, meta del mes.
+- 8 comodines, tienda simple, 12 meses, 4 jefes.
+- Ejercicios encadenados sin fin con metas escalando y 3 reformas fiscales en el pool (el sistema de régimen completo llega en Fase 4).
+- Guardado y modo pánico básico.
+- **Prueba de éxito:** una run completa se juega en sesiones cortas y dan ganas de otra.
+
+### Fase 2 — La planta mínima
+- Cuadrícula, bandas, 5 tipos de máquina nivel 1, operadores, pedidos, embarque.
+- Simulación en vivo + offline.
+- La planta reemplaza al generador falso: el mazo sale de lo que realmente pasó.
+
+### Fase 3 — Vida y profundidad
+- Fallas, eventos con 🔴 en pestaña, niveles de máquina, caja premium y barnizadora, rasgos de operador, crédito bancario e intereses.
+
+### Fase 4 — Pulido y ejercicio completo
+- Estados financieros de fin de ejercicio, sistema de régimen fiscal infinito, pool amplio de jefes y reformas, desbloqueos, más contenido (comodines, pedidos, eventos), animaciones y sonido opcional (apagado por default: es oficina).
+
+### Futuro (fuera de alcance)
+- Modo "tú decides cuándo cerrar".
+- Ranking o reto async con un amigo.
+- Capa visual pixel art.
+
+---
+
+## 10. Llamadas del builder (decididas por Claude, corregibles)
+- Montos en enteros chicos ("miles") para no hacer aritmética pesada.
+- 8 cartas en mano, 4 manos, 3 descartes por mes.
+- Una sola moneda ($ Utilidad).
+- Curva de meta inicial 300 ×1.35 mensual; tope offline 16 h.
+- Tecla de pánico F9 / doble Esc.
+- Nombre de trabajo "Partida Doble".
+
+## 11. Decisiones de Samuel
+- Juego solo (posible amigo después), en la PC de la oficina.
+- Híbrido: planta + cierre.
+- Cierre con partida doble como regla (base Balatro).
+- Planta tipo Factorio de bolsillo, con idle y eventos.
+- El mes termina por producción.
+- Estilo diagrama limpio + skin de pánico tipo Excel.
+- Planta tycoon/idle persistente; cierre roguelike infinito con muchas runs distintas (§6).
+
+## 12. Lo que queda al builder
+- Íconos y paleta exacta dentro del estilo descrito.
+- Fórmulas de velocidad/merma y valores finos de balance (en `balance.ts`).
+- Nombres de clientes y proveedores ficticios, textos de eventos y chistes (tono godín mexicano, sin nombres de empresas o personas reales).
