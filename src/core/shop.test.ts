@@ -11,6 +11,7 @@ import {
   buyCard,
   buyJoker,
   claimBossReward,
+  claimStarter,
   depurar,
   moveJoker,
   openShop,
@@ -54,6 +55,40 @@ describe('openShop', () => {
     const shop = openShop(3, wallet(), { bossBeaten: true });
     expect(shop.bossReward).not.toBeNull();
     expect(JOKERS[shop.bossReward!].rarity).toBe('rara');
+  });
+});
+
+describe('comodín de arranque (inicio de ejercicio)', () => {
+  it('sin arranque no hay elección', () => {
+    expect(openShop(42, wallet(), { bossBeaten: false }).starterPicks).toEqual([]);
+  });
+
+  it('ofrece 3 comunes distintos que no se repiten en las ofertas', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const shop = openShop(seed, wallet(), { bossBeaten: false, starter: true });
+      expect(shop.starterPicks).toHaveLength(BALANCE.starterPicks);
+      expect(new Set(shop.starterPicks).size).toBe(BALANCE.starterPicks);
+      for (const id of shop.starterPicks) {
+        expect(JOKERS[id].rarity).toBe('comun');
+        expect(shop.jokerOffers.map((o) => o.id)).not.toContain(id);
+      }
+    }
+  });
+
+  it('tomar uno es gratis y cierra la elección', () => {
+    const shop = openShop(7, wallet({ money: 0 }), { bossBeaten: false, starter: true });
+    const pick = shop.starterPicks[1];
+    const r = claimStarter(shop, wallet({ money: 0 }), pick);
+    expect(r.wallet.money).toBe(0);
+    expect(r.wallet.jokers.map((j) => j.id)).toEqual([pick]);
+    expect(r.shop.starterPicks).toEqual([]);
+    expect(() => claimStarter(r.shop, r.wallet, shop.starterPicks[0])).toThrow();
+  });
+
+  it('no deja tomar uno que no se ofreció', () => {
+    const shop = openShop(7, wallet(), { bossBeaten: false, starter: true });
+    const other = JOKER_IDS.find((id) => !shop.starterPicks.includes(id))!;
+    expect(() => claimStarter(shop, wallet(), other)).toThrow();
   });
 });
 

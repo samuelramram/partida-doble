@@ -54,13 +54,13 @@ describe('comodines de puntaje', () => {
   });
 
   it('CFDI 4.0: +10 fichas por carta de IVA', () => {
-    const compra = buildTransaction('compra', 'k', 10).cards; // (12 + 10) × 3 = 66
-    expect(score(compra, ctx(['cfdi'])).points).toBe((12 + 10 + 10) * 3);
+    const compra = buildTransaction('compra', 'k', 10).cards; // (11 + 10) × 3 = 63
+    expect(score(compra, ctx(['cfdi'])).points).toBe((11 + 10 + 10) * 3);
   });
 
   it('Proveedor de confianza: ×2 en póliza de compras', () => {
     const compra = buildTransaction('compra', 'k', 10).cards;
-    expect(score(compra, ctx(['proveedor'])).points).toBe(66 * 2);
+    expect(score(compra, ctx(['proveedor'])).points).toBe(63 * 2);
     expect(score(nomina(), ctx(['proveedor'])).points).toBe(26);
   });
 

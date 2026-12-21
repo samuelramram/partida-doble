@@ -159,7 +159,7 @@ El multiplicador base sale del **tipo de póliza** que formaste (los "pokers" de
 
 ### 5.3 Meta del mes
 - Cada mes tiene una **meta de cuadre** (puntos). Sube mes a mes (curva afinable; inicial: 300, ×1.35 por mes).
-- Llegas a la meta → el mes se aprueba, ganas **Utilidad ($)** según puntos excedentes + manos sin usar.
+- Llegas a la meta → el cierre termina solo, el mes se aprueba y sale la **pantalla de cobro** con el desglose de la **Utilidad ($)**: base $6, +$1 por mano sin usar, +$1 por descarte sin usar, +$1 por cada 25 % arriba de la meta (tope $5) e intereses de +$1 por cada $5 ahorrados (tope $5). Si hay deuda, la utilidad la abona primero. Valores en `balance.ts`.
 - No llegas → **multa** ($ negativo). Si el saldo de $ queda negativo, entra **crédito bancario** con interés que genera cartas de "Intereses" en meses siguientes. Si la deuda pasa un umbral, **clausura**: termina la run.
 
 ### 5.4 Comodines ("Políticas y personal")
@@ -352,6 +352,9 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Simulación (`npm run sim`, 200 ejercicios, bot que juega la mejor mano posible sin descartar):** con el robo viejo el SAT del mes 3 se aprobaba 38 % y la mejor mano era 21 % de la meta. Con el rebalanceo: meses 1–2 ~90 %, jefes 55–65 %, mejor mano típica 32–37 % de la meta en meses normales. El bot es perfecto (revisa todas las combinaciones), así que una persona queda abajo de eso.
 
 - **Folios (pedido de Samuel):** cada carta de un movimiento lleva el folio de su transacción (C compra, V venta, N nómina, M merma, MT mantenimiento, CB cobranza, P pago; numerado por tipo en el orden del mes: C-01, V-03…). Las hermanas comparten el color de los bordes (el izquierdo sigue siendo el lado), sin repetir color dentro de la mano. Al pasar el mouse o el foco por una carta se resaltan sus hermanas.
+- **Arranque más suave (pedido de Samuel, quedó 281/320 sin comodines):** al iniciar cada ejercicio eliges 1 de 3 comodines comunes gratis (`starterPicks`); mientras no eliges, las demás ofertas de personal esperan. La meta del mes 1 baja a 250 (`firstMonthTarget`); del mes 2 en adelante la curva no cambia. El bot perfecto (revisa todas las combinaciones) aprueba casi todo, así que no sirve para afinar a una persona.
+- **Cierre menos de sumar (pedido de Samuel):** montos base en múltiplos de 5 entre 5 y 30 (`amountStep`); cartas de IVA de 1 a 3 (IVA = ⌈base × tasa ÷ 1.6⌉: al 16 % es ⌈base ÷ 10⌉, al 18 % sube un escalón antes). Mazo base y cartas de tienda también redondos (6→5, 12→10). Al elegir una carta entran sus hermanas del folio (se quitan una por una), y si la póliza descuadra se marcan con "cuadra" las cartas que la cierran solas o en pareja (no con el Auditor, que oculta montos).
+- **Bot humano (`SIM_BOT=humano npm run sim`):** juega solo folios completos, dos folios juntos, un folio con la cuenta puente o dos cartas sueltas iguales; descarta estorbos. Con él se afinaron los jefes: `bossTargetMult` SAT ×1.5, IMSS ×1.8, Auditor ×1.45, Dueño ×4. Aprobación con 400 ejercicios: meses normales 70–82 %, SAT 53 %, IMSS 54 %, Auditor 48 % (su regla pesa más que la meta: no sube de ~46 % ni bajándola a ×1.25), Dueño 54 %. Con el cobro nuevo (descartes e intereses) los jefes quedan en 50–58 %.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

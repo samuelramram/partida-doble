@@ -9,15 +9,18 @@ import { JOKERS, type JokerId } from '../src/data/jokers';
 import type { PolizaId } from '../src/data/polizas';
 import { bossTarget, checkBossRule } from '../src/core/bosses';
 import type { Card } from '../src/core/cards';
-import { playHand, startClosing } from '../src/core/closing';
+import { discard, playHand, previewHand, startClosing, type ClosingState } from '../src/core/closing';
+import { isPuente } from '../src/core/cards';
 import { generateFakeMonth, monthCards } from '../src/core/fakeMonth';
 import { evaluateHand } from '../src/core/hand';
 import { closeMonth } from '../src/core/monthEnd';
 import { Rng } from '../src/core/rng';
 import { scoreHand } from '../src/core/scoring';
-import { buyCapacitacion, buyJoker, claimBossReward, openShop, type Wallet } from '../src/core/shop';
+import { buyCapacitacion, buyJoker, claimBossReward, claimStarter, openShop, type Wallet } from '../src/core/shop';
 
 const RUNS = Number(process.env.SIM_RUNS ?? 200);
+/** SIM_BOT=humano: juega folios completos (o un par de folios, o un folio con la puente), descarta estorbos, no busca combinaciones raras. */
+const HUMANO = process.env.SIM_BOT === 'humano';
 if (process.env.SIM_ROBO_VIEJO) Object.assign(BALANCE, { partnerBias: 0, handSideMax: 1 }); // comparar contra el robo de Fase 1
 if (process.env.SIM_TUNE) Object.assign(BALANCE, JSON.parse(process.env.SIM_TUNE)); // p. ej. {"targetBase":340}
 const PRIORITY: JokerId[] = [
@@ -40,8 +43,13 @@ function subsets<T>(a: T[], min: number, max: number): T[][] {
   return out;
 }
 
-function shopping(rng: Rng, w: Wallet, bossBeaten: boolean, usage: Record<string, number>): Wallet {
-  let shop = openShop(rng.int(1, 1e9), w, { bossBeaten });
+function shopping(rng: Rng, w: Wallet, bossBeaten: boolean, usage: Record<string, number>, starter = false): Wallet {
+  let shop = openShop(rng.int(1, 1e9), w, { bossBeaten, starter });
+  if (shop.starterPicks.length) {
+    const rank = (id: JokerId) => (PRIORITY.includes(id) ? PRIORITY.indexOf(id) : 99);
+    const pick = [...shop.starterPicks].sort((a, b) => rank(a) - rank(b))[0];
+    ({ shop, wallet: w } = claimStarter(shop, w, pick));
+  }
   if (shop.bossReward && w.jokers.length < BALANCE.jokerSlots) ({ shop, wallet: w } = claimBossReward(shop, w));
   const order = shop.jokerOffers
     .map((o, i) => ({ o, i }))
@@ -54,6 +62,57 @@ function shopping(rng: Rng, w: Wallet, bossBeaten: boolean, usage: Record<string
   const reserve = w.jokers.length < BALANCE.jokerSlots ? 3 : 0;
   while (fav && w.money >= BALANCE.capacitacionPrice + reserve) w = buyCapacitacion(w, fav);
   return w;
+}
+
+/** Lo que vería una persona: folios completos, dos folios juntos, un folio con la puente, o dos cartas sueltas iguales. */
+function humanCandidates(s: ClosingState): string[][] {
+  const groups = new Map<string, Card[]>();
+  const loose: Card[] = [];
+  for (const c of s.hand) {
+    if (c.txId) groups.set(c.txId, [...(groups.get(c.txId) ?? []), c]);
+    else if (!isPuente(c)) loose.push(c);
+  }
+  const folios = [...groups.values()];
+  const puente = s.hand.find(isPuente);
+  const out: Card[][] = [];
+  folios.forEach((g, i) => {
+    out.push(g);
+    if (puente) out.push([...g, puente]);
+    for (const h of folios.slice(i + 1)) out.push([...g, ...h]);
+  });
+  for (let i = 0; i < loose.length; i++) {
+    for (let j = i + 1; j < loose.length; j++) {
+      const [a, b] = [loose[i], loose[j]];
+      if (a.side !== b.side && a.amount === b.amount) out.push([a, b]);
+    }
+  }
+  return out.filter((h) => h.length >= BALANCE.playMin && h.length <= BALANCE.playMax).map((h) => h.map((c) => c.id));
+}
+
+/** Turno del bot humano: la mejor jugada que vería, o descartar lo que estorba, o jugar lo que sea. */
+function humanTurn(s: ClosingState): { play: string[] } | { discard: string[] } {
+  let best: string[] | null = null;
+  let bp = -1;
+  for (const ids of humanCandidates(s)) {
+    const pv = previewHand(s, ids);
+    if (!pv.eval.ok || !pv.eval.balanced || pv.annulled) continue;
+    if (pv.score.points > bp) {
+      bp = pv.score.points;
+      best = ids;
+    }
+  }
+  if (best) return { play: best };
+  if (s.discardsLeft > 0) {
+    const counts = new Map<string, number>();
+    for (const c of s.hand) if (c.txId) counts.set(c.txId, (counts.get(c.txId) ?? 0) + 1);
+    const junk = s.hand
+      .filter((c) => !isPuente(c) && (!c.txId || counts.get(c.txId) === 1))
+      .slice(0, BALANCE.discardMax)
+      .map((c) => c.id);
+    if (junk.length) return { discard: junk };
+  }
+  const any = s.hand.filter((c) => !isPuente(c)).slice(0, 2).map((c) => c.id);
+  return { play: any.length >= 2 ? any : s.hand.slice(0, 2).map((c) => c.id) };
 }
 
 it('simulación de un ejercicio', () => {
@@ -69,7 +128,7 @@ it('simulación de un ejercicio', () => {
     };
     let debt = 0;
     const usage: Record<string, number> = {};
-    w = shopping(rng, w, false, usage); // tienda de arranque
+    w = shopping(rng, w, false, usage, !process.env.SIM_SIN_ARRANQUE); // tienda de arranque
 
     for (let mes = 1; mes <= 12; mes++) {
       alive[mes]++;
@@ -82,6 +141,16 @@ it('simulación de un ejercicio', () => {
         jokers: w.jokers, money: w.money, polizaLevels: w.polizaLevels, boss,
       });
       void 0;
+      while (s.status === 'jugando' && HUMANO) {
+        const t = humanTurn(s);
+        if ('discard' in t) {
+          s = discard(s, t.discard);
+          continue;
+        }
+        const r = playHand(s, t.play);
+        s = r.state;
+        if (r.score.poliza) usage[r.score.poliza] = (usage[r.score.poliza] ?? 0) + 1;
+      }
       while (s.status === 'jugando') {
         let best: string[] | null = null;
         let bp = -1;
@@ -121,7 +190,8 @@ it('simulación de un ejercicio', () => {
     const y = [...x].sort((a, b) => a - b);
     return y.length ? y[Math.floor(y.length / 2)].toFixed(2) : '-';
   };
-  console.log(`Simulación: ${RUNS} ejercicios (bot sin descartes)`);
+  console.log(`Simulación: ${RUNS} ejercicios (${HUMANO ? 'bot humano: folios completos y descartes' : 'bot perfecto sin descartes'})`);
+  console.log('PCT ' + JSON.stringify(Array.from({ length: 12 }, (_, i) => Math.round((100 * approved[i + 1]) / Math.max(1, alive[i + 1])))));
   for (let m = 1; m <= 12; m++) {
     const boss = bossForMonth(m);
     console.log(

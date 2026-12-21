@@ -5,12 +5,14 @@ import {
   buyCard,
   buyJoker,
   claimBossReward,
+  claimStarter,
   depurar,
   moveJoker,
   rerollShop,
   sellJoker,
   type Wallet,
 } from './core/shop';
+import type { JokerId } from './data/jokers';
 import type { PolizaId } from './data/polizas';
 import { closingView, pruneSelection, selection } from './ui/closingView';
 import { endView } from './ui/endView';
@@ -18,6 +20,8 @@ import { initFavicon, installPanicKeys } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
 import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
+import { siblingIds } from './core/assist';
+import { BALANCE } from './data/balance';
 import { shopView } from './ui/shopView';
 import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
@@ -40,9 +44,16 @@ function render(run: RunState): void {
   reapplySiblingHighlight(app);
 }
 
+/** Al seleccionar una carta entran también sus hermanas del folio (hasta el máximo); se pueden quitar una por una. */
 function toggleCard(id: string): void {
   if (selection.has(id)) selection.delete(id);
-  else selection.add(id);
+  else {
+    selection.add(id);
+    for (const sib of siblingIds(getRun().closing?.hand ?? [], id)) {
+      if (selection.size >= BALANCE.playMax) break;
+      selection.add(sib);
+    }
+  }
   render(getRun());
 }
 
@@ -90,6 +101,9 @@ app.addEventListener('click', (e) => {
     case 'buy-joker':
       dispatch((r) => runShop(r, (s, w) => buyJoker(s, w, Number(arg))));
       return;
+    case 'claim-starter':
+      dispatch((r) => runShop(r, (shop, wallet) => claimStarter(shop, wallet, arg as JokerId)));
+      return;
     case 'claim-boss':
       dispatch((r) => runShop(r, claimBossReward));
       return;
@@ -130,7 +144,8 @@ document.addEventListener('keydown', (e) => {
     const card = run.closing.hand[Number(e.key) - 1];
     if (card) toggleCard(card.id);
   } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-    play();
+    if (run.closing.status === 'jugando') play();
+    else dispatch(endMonth); // en el cobro, Enter cobra
   } else if (e.key === '?') {
     showHelp();
   } else if (e.key === 'd' || e.key === 'D') {

@@ -17,7 +17,7 @@ function resumen(run: RunState): string {
   const m = run.lastMonth;
   if (!m) {
     return `<section class="resumen"><span class="sello espera">Tienda de arranque</span>
-      <p>Antes del primer cierre: arma tu equipo con ${money(run.wallet.money)}.</p></section>`;
+      <p>Antes del primer cierre: elige tu comodín gratis y arma tu equipo con ${money(run.wallet.money)}.</p></section>`;
   }
   return `
     <section class="resumen">
@@ -39,6 +39,7 @@ export function shopView(run: RunState): string {
   const shop = run.shop!;
   const w = run.wallet;
   const full = w.jokers.length >= BALANCE.jokerSlots;
+  const starter = shop.starterPicks ?? [];
   const can = (price: number) => w.money >= price;
 
   const offers = shop.jokerOffers
@@ -119,9 +120,20 @@ export function shopView(run: RunState): string {
     ${resumen(run)}
     <section class="tienda">
       <div class="bloque">
-        <h3>Personal y políticas</h3>
-        ${reward}${offers || '<p class="nota">Ya tienes a todos los disponibles.</p>'}
-        <button type="button" class="btn chico" data-action="reroll" ${can(shop.rerollCost) ? '' : 'disabled'}>Otras opciones ${money(shop.rerollCost)}</button>
+        ${
+          starter.length
+            ? `<h3>Comodín de arranque: elige 1 gratis</h3>
+               ${starter
+                 .map(
+                   (id) => `<div class="oferta premio"><h4>${esc(JOKERS[id].name)}</h4><p>${esc(JOKERS[id].text)}</p>
+                     <button type="button" class="btn chico" data-action="claim-starter" data-arg="${id}">Elegir</button></div>`,
+                 )
+                 .join('')}
+               <p class="nota">Al elegir se abren las demás ofertas de personal.</p>`
+            : `<h3>Personal y políticas</h3>
+               ${reward}${offers || '<p class="nota">Ya tienes a todos los disponibles.</p>'}
+               <button type="button" class="btn chico" data-action="reroll" ${can(shop.rerollCost) ? '' : 'disabled'}>Otras opciones ${money(shop.rerollCost)}</button>`
+        }
       </div>
       <div class="bloque">
         <h3>Capacitación, ${money(BALANCE.capacitacionPrice)} por curso</h3>
