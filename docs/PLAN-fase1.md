@@ -26,8 +26,11 @@ Cada bloque: prueba primero (Vitest), luego lógica. Todo `src/core/` es puro y 
 | 15 | UI tienda + pantallas de fin de mes / clausura | `ui/` | run completa jugable |
 | 16 | Modo pánico (F9 / doble Esc): skin Excel con datos reales, título y favicon | `ui/panic/` | cambio instantáneo ida y vuelta |
 
-## Llamadas del builder pendientes (todas en `balance.ts`, corregibles)
-- Utilidad al aprobar: base $4 + $1 por mano sin usar + $1 por cada 25 % de excedente sobre la meta (tope +$5).
+## Estado
+- ✅ Bloques 0–9 (núcleo del cierre + comodines y Capacitación). `npm run sim` para checar balance.
+
+## Llamadas del builder (todas en `balance.ts`, corregibles)
+- Utilidad al aprobar: base $6 + $2 por mano sin usar + $1 por cada 25 % de excedente sobre la meta (tope +$5). $6 iniciales y tienda de arranque.
 - Multa al no llegar: $5 + $1 por cada 20 % que faltó. Umbral de clausura: deuda > $25.
 - Mazo base inicial: 2 cartas puente + ~4 cartas neutras ("Capital social", etc.).
 - Monto de "Diferencia por aclarar" / "Partida por aclarar": el monto original redondeado a un número "feo" (primo entre 7 y 37).

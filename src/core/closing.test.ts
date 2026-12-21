@@ -137,12 +137,12 @@ describe('comodines en el cierre', () => {
       money: 4,
       polizaLevels: { simple: 1 },
     });
-    // simple nivel 1: fichas 5, mult 2; caja chica $4 ⇒ +2 mult ⇒ (5 + 5) × 4
+    // simple nivel 1: fichas 10, mult 2; caja chica $4 ⇒ +2 mult ⇒ (5 + 10) × 4
     const r1 = playHand(s0, ['c0', 'a0']);
-    expect(r1.score.points).toBe(40);
+    expect(r1.score.points).toBe(60);
     expect(r1.state.jokers[0].counter).toBe(1);
-    // archivero ya suma 3: (5 + 5 + 3) × 4
-    expect(playHand(r1.state, ['c1', 'a1']).score.points).toBe(52);
+    // archivero ya suma 5: (5 + 10 + 5) × 4
+    expect(playHand(r1.state, ['c1', 'a1']).score.points).toBe(80);
   });
 
   it('descuadrar destruye la Política de cero diferencias', () => {

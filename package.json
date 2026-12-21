@@ -8,7 +8,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sim": "vitest run --config vitest.sim.config.ts"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

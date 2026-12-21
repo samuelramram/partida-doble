@@ -14,11 +14,11 @@ export interface PolizaDef {
 }
 
 export const POLIZAS: readonly PolizaDef[] = [
-  { id: 'simple', name: 'Asiento simple', chips: 0, mult: 1, levelChips: 5, levelMult: 1 },
-  { id: 'egresos', name: 'Póliza de egresos', chips: 5, mult: 2, levelChips: 10, levelMult: 1 },
-  { id: 'ingresos', name: 'Póliza de ingresos', chips: 5, mult: 2, levelChips: 10, levelMult: 1 },
-  { id: 'compras', name: 'Póliza de compras', chips: 10, mult: 3, levelChips: 15, levelMult: 1 },
-  { id: 'ventas', name: 'Póliza de ventas', chips: 15, mult: 3, levelChips: 15, levelMult: 2 },
+  { id: 'simple', name: 'Asiento simple', chips: 0, mult: 1, levelChips: 10, levelMult: 1 },
+  { id: 'egresos', name: 'Póliza de egresos', chips: 5, mult: 2, levelChips: 15, levelMult: 2 },
+  { id: 'ingresos', name: 'Póliza de ingresos', chips: 5, mult: 2, levelChips: 15, levelMult: 2 },
+  { id: 'compras', name: 'Póliza de compras', chips: 10, mult: 3, levelChips: 20, levelMult: 2 },
+  { id: 'ventas', name: 'Póliza de ventas', chips: 15, mult: 3, levelChips: 20, levelMult: 2 },
   { id: 'ciclo', name: 'Ciclo completo', chips: 25, mult: 5, levelChips: 25, levelMult: 2 },
   { id: 'perfecta', name: 'Póliza perfecta', chips: 40, mult: 8, levelChips: 30, levelMult: 3 },
 ];

@@ -30,9 +30,13 @@ export const BALANCE = {
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
 
+  // --- Inicio del ejercicio ---
+  startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
+  capacitacionPrice: 3,
+
   // --- Economía de fin de mes (llamadas del builder, docs/PLAN-fase1.md) ---
-  utilidadBase: 4,
-  utilidadPerHandLeft: 1,
+  utilidadBase: 6,
+  utilidadPerHandLeft: 2,
   utilidadPerExcessStep: 1,
   utilidadExcessStep: 0.25, // +$1 por cada 25 % sobre la meta
   utilidadExcessCap: 5,

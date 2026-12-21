@@ -68,19 +68,19 @@ describe('carryOver: arrastre de Pendientes (GDD §11.1)', () => {
 
 describe('monthEconomy', () => {
   it('aprobado: base + manos sin usar + excedente (por cada 25 %)', () => {
-    // excedente 60 % ⇒ +2
+    // base 6, 2 manos × $2, excedente 60 % ⇒ +2
     const r = monthEconomy({ score: 480, target: 300, handsLeft: 2, money: 10, debt: 0, isFinalBoss: false });
-    expect(r).toMatchObject({ approved: true, utilidad: 4 + 2 + 2, multa: 0, money: 18, debt: 0, clausura: false });
+    expect(r).toMatchObject({ approved: true, utilidad: 6 + 4 + 2, multa: 0, money: 22, debt: 0, clausura: false });
   });
 
   it('el bono por excedente tiene tope', () => {
     const r = monthEconomy({ score: 3000, target: 300, handsLeft: 0, money: 0, debt: 0, isFinalBoss: false });
-    expect(r.utilidad).toBe(4 + 5);
+    expect(r.utilidad).toBe(6 + 5);
   });
 
   it('la utilidad paga deuda primero', () => {
     const r = monthEconomy({ score: 300, target: 300, handsLeft: 0, money: 1, debt: 3, isFinalBoss: false });
-    expect(r).toMatchObject({ utilidad: 4, debt: 0, money: 2 });
+    expect(r).toMatchObject({ utilidad: 6, debt: 0, money: 4 });
   });
 
   it('no aprobado: multa = base + 1 por cada 20 % que faltó', () => {

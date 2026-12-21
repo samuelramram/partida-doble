@@ -328,6 +328,8 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Pool de comodines de Fase 1:** los 8 de §5.4 (con números ajustados) + **~6 escalables** que crecen durante el ejercicio. Con rarezas (común / rara).
 - Los comodines se aplican **en orden de izquierda a derecha** (el orden importa): fichas, +mult y ×mult en secuencia.
 - **Capacitación** (nuevo artículo de tienda, §5.5): sube de nivel un tipo de póliza; cada nivel da +fichas y +mult permanentes **durante el ejercicio** (se reinicia con la run).
+- **Tienda de arranque** (llamada del builder): antes del mes 1 hay una tienda con $6 iniciales, para no empezar el ejercicio en seco. Sin ella, la simulación muestra un espiral de muerte temprano (fallas → sin $ → sin comodines).
+- Los valores finos viven en `balance.ts`, `data/jokers.ts` y `data/polizas.ts`; `npm run sim` corre un bot que juega ejercicios completos para checar la curva.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

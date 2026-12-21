@@ -108,32 +108,32 @@ describe('comodines de puntaje', () => {
 });
 
 describe('comodines escalables', () => {
-  it('Archivero: +3 fichas por cada mano válida jugada (después de puntuar)', () => {
+  it('Archivero: +5 fichas por cada mano válida jugada (después de puntuar)', () => {
     let jk: JokerInstance[] = [newJoker('archivero', 'a')];
     expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe(26);
     jk = onHandPlayed(jk, { balanced: true, poliza: 'egresos' });
     jk = onHandPlayed(jk, { balanced: false, poliza: null });
     expect(jk[0].counter).toBe(1);
-    expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe((13 + 3) * 2);
+    expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe((13 + 5) * 2);
   });
 
-  it('Contador general: +1 mult por cada póliza de ventas o ciclo jugada', () => {
+  it('Contador general: +2 mult por cada póliza de ventas o ciclo jugada', () => {
     let jk: JokerInstance[] = [newJoker('contadorGeneral', 'c')];
     jk = onHandPlayed(jk, { balanced: true, poliza: 'ventas' });
     jk = onHandPlayed(jk, { balanced: true, poliza: 'ciclo' });
     jk = onHandPlayed(jk, { balanced: true, poliza: 'egresos' });
     expect(jk[0].counter).toBe(2);
-    expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe(13 * 4);
+    expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe(13 * 6);
   });
 
-  it('Godín de 20 años: ×(1 + 0.25 por mes aprobado)', () => {
+  it('Godín de 20 años: ×(1 + 0.5 por mes aprobado)', () => {
     let jk: JokerInstance[] = [newJoker('godin20', 'g')];
     expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe(26);
     jk = onMonthEnd(jk, { approved: true });
     jk = onMonthEnd(jk, { approved: false });
     jk = onMonthEnd(jk, { approved: true });
     expect(jk[0].counter).toBe(2);
-    expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe(Math.floor(26 * 1.5));
+    expect(score(nomina(), { jokers: jk, money: 0 }).points).toBe(26 * 2);
   });
 
   it('Política de cero diferencias se destruye al descuadrar', () => {
