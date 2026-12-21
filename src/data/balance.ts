@@ -1,4 +1,5 @@
 // Todas las constantes de balance del juego viven aquí (GDD §8). Afinables.
+import type { TxKind } from './transactions';
 
 export const BALANCE = {
   // --- Montos de cartas (GDD §1 anti-objetivos: enteros chicos, "miles") ---
@@ -44,6 +45,19 @@ export const BALANCE = {
   fakeTxBase: 8,
   fakeTxSpread: 3, // 8..11
   fakeTxGrowthEveryMonths: 3, // +1 transacción cada 3 meses
+  /** Siempre salen al menos estas; el resto se sortea con los pesos. */
+  fakeTxGuaranteed: ['venta', 'compra', 'nomina'] as readonly TxKind[],
+  fakeTxWeights: {
+    venta: 3,
+    compra: 2,
+    cobranza: 2,
+    pago: 1,
+    nomina: 1,
+    merma: 1,
+    mantenimiento: 1,
+  } as Readonly<Record<TxKind, number>>,
+  /** Probabilidad de que una cobranza cobre una venta del mismo mes (si hay). */
+  cobranzaLinkChance: 0.6,
 } as const;
 
 /** Meta de puntos para un mes (1–12) de un ejercicio (1, 2, 3…). */
