@@ -710,3 +710,66 @@ button {
 .dialogo::backdrop {
   background: rgb(30 42 51 / 0.35);
 }
+
+/* ---------- tipo de póliza en vivo y ayuda "?" ---------- */
+.dictamen .tipo .camino {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--grafito-suave);
+}
+.dictamen .tipo .mult {
+  color: var(--sello);
+}
+.dictamen .tipo .fichas {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--grafito-suave);
+}
+.dictamen .falta {
+  font-size: 15px;
+}
+.dictamen .falta b {
+  font-size: 18px;
+}
+.btn.ayuda-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.dialogo.ancho {
+  width: min(1100px, 96vw);
+}
+.ayuda-polizas td {
+  vertical-align: top;
+}
+.ayuda-polizas tr.actual {
+  background: rgb(90 62 138 / 0.09);
+  outline: 2px solid var(--sello);
+}
+.ayuda-polizas .ejemplo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mini {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-card);
+  padding: 1px 6px;
+  font-size: 12px;
+  background: var(--ficha);
+  white-space: nowrap;
+}
+.mini.c {
+  color: var(--cargo);
+}
+.mini.a {
+  color: var(--abono);
+}
+.dialogo .nota {
+  margin: 0 0 8px;
+}
+.dialogo form .btn {
+  margin-top: 10px;
+}

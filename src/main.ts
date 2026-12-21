@@ -16,6 +16,8 @@ import { closingView, pruneSelection, selection } from './ui/closingView';
 import { endView } from './ui/endView';
 import { initFavicon, installPanicKeys } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
+import { openPolizaHelp } from './ui/polizaHelp';
+import { polizaShape } from './core/scoring';
 import { shopView } from './ui/shopView';
 import { dispatch, getRun, initStore, onChange } from './ui/store';
 
@@ -58,6 +60,12 @@ function discard(): void {
   render(getRun());
 }
 
+function showHelp(): void {
+  const run = getRun();
+  const hand = run.closing?.hand ?? [];
+  openPolizaHelp(run.closing?.polizaLevels ?? run.wallet.polizaLevels, polizaShape(hand.filter((c) => selection.has(c.id))));
+}
+
 /** Acción de tienda que solo toca la cartera. */
 function walletOnly(f: (w: Wallet) => Wallet): void {
   dispatch((r) => runShop(r, (shop, wallet) => ({ shop, wallet: f(wallet) })));
@@ -72,6 +80,8 @@ app.addEventListener('click', (e) => {
   const arg = el?.dataset.arg ?? '';
   if (handlePartidaAction(action)) return;
   switch (action) {
+    case 'help-polizas':
+      return showHelp();
     case 'buy-joker':
       dispatch((r) => runShop(r, (s, w) => buyJoker(s, w, Number(arg))));
       return;
@@ -116,6 +126,8 @@ document.addEventListener('keydown', (e) => {
     if (card) toggleCard(card.id);
   } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
     play();
+  } else if (e.key === '?') {
+    showHelp();
   } else if (e.key === 'd' || e.key === 'D') {
     discard();
   } else if (e.key === 'Escape') {
