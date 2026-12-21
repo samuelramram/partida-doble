@@ -352,6 +352,7 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Simulación (`npm run sim`, 200 ejercicios, bot que juega la mejor mano posible sin descartar):** con el robo viejo el SAT del mes 3 se aprobaba 38 % y la mejor mano era 21 % de la meta. Con el rebalanceo: meses 1–2 ~90 %, jefes 55–65 %, mejor mano típica 32–37 % de la meta en meses normales. El bot es perfecto (revisa todas las combinaciones), así que una persona queda abajo de eso.
 
 - **Folios (pedido de Samuel):** cada carta de un movimiento lleva el folio de su transacción (C compra, V venta, N nómina, M merma, MT mantenimiento, CB cobranza, P pago; numerado por tipo en el orden del mes: C-01, V-03…). Las hermanas comparten el color de los bordes (el izquierdo sigue siendo el lado), sin repetir color dentro de la mano. Al pasar el mouse o el foco por una carta se resaltan sus hermanas.
+- **Arranque más suave (pedido de Samuel, quedó 281/320 sin comodines):** al iniciar cada ejercicio eliges 1 de 3 comodines comunes gratis (`starterPicks`); mientras no eliges, las demás ofertas de personal esperan. La meta del mes 1 baja a 250 (`firstMonthTarget`); del mes 2 en adelante la curva no cambia. Con el bot perfecto: meses 1–2 ~97 %, jefes 50–84 %. Para dejar los jefes en ~50 % con ese bot harían falta multiplicadores de ×2.9 a ×7.2 (SAT de 1,682 contra 430 del mes 2): pendiente de decisión.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

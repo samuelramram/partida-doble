@@ -15,7 +15,7 @@ import { evaluateHand } from '../src/core/hand';
 import { closeMonth } from '../src/core/monthEnd';
 import { Rng } from '../src/core/rng';
 import { scoreHand } from '../src/core/scoring';
-import { buyCapacitacion, buyJoker, claimBossReward, openShop, type Wallet } from '../src/core/shop';
+import { buyCapacitacion, buyJoker, claimBossReward, claimStarter, openShop, type Wallet } from '../src/core/shop';
 
 const RUNS = Number(process.env.SIM_RUNS ?? 200);
 if (process.env.SIM_ROBO_VIEJO) Object.assign(BALANCE, { partnerBias: 0, handSideMax: 1 }); // comparar contra el robo de Fase 1
@@ -40,8 +40,13 @@ function subsets<T>(a: T[], min: number, max: number): T[][] {
   return out;
 }
 
-function shopping(rng: Rng, w: Wallet, bossBeaten: boolean, usage: Record<string, number>): Wallet {
-  let shop = openShop(rng.int(1, 1e9), w, { bossBeaten });
+function shopping(rng: Rng, w: Wallet, bossBeaten: boolean, usage: Record<string, number>, starter = false): Wallet {
+  let shop = openShop(rng.int(1, 1e9), w, { bossBeaten, starter });
+  if (shop.starterPicks.length) {
+    const rank = (id: JokerId) => (PRIORITY.includes(id) ? PRIORITY.indexOf(id) : 99);
+    const pick = [...shop.starterPicks].sort((a, b) => rank(a) - rank(b))[0];
+    ({ shop, wallet: w } = claimStarter(shop, w, pick));
+  }
   if (shop.bossReward && w.jokers.length < BALANCE.jokerSlots) ({ shop, wallet: w } = claimBossReward(shop, w));
   const order = shop.jokerOffers
     .map((o, i) => ({ o, i }))
@@ -69,7 +74,7 @@ it('simulación de un ejercicio', () => {
     };
     let debt = 0;
     const usage: Record<string, number> = {};
-    w = shopping(rng, w, false, usage); // tienda de arranque
+    w = shopping(rng, w, false, usage, !process.env.SIM_SIN_ARRANQUE); // tienda de arranque
 
     for (let mes = 1; mes <= 12; mes++) {
       alive[mes]++;
@@ -122,6 +127,7 @@ it('simulación de un ejercicio', () => {
     return y.length ? y[Math.floor(y.length / 2)].toFixed(2) : '-';
   };
   console.log(`Simulación: ${RUNS} ejercicios (bot sin descartes)`);
+  console.log('PCT ' + JSON.stringify(Array.from({ length: 12 }, (_, i) => Math.round((100 * approved[i + 1]) / Math.max(1, alive[i + 1])))));
   for (let m = 1; m <= 12; m++) {
     const boss = bossForMonth(m);
     console.log(

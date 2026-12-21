@@ -5,12 +5,14 @@ import {
   buyCard,
   buyJoker,
   claimBossReward,
+  claimStarter,
   depurar,
   moveJoker,
   rerollShop,
   sellJoker,
   type Wallet,
 } from './core/shop';
+import type { JokerId } from './data/jokers';
 import type { PolizaId } from './data/polizas';
 import { closingView, pruneSelection, selection } from './ui/closingView';
 import { endView } from './ui/endView';
@@ -89,6 +91,9 @@ app.addEventListener('click', (e) => {
       return showHelp();
     case 'buy-joker':
       dispatch((r) => runShop(r, (s, w) => buyJoker(s, w, Number(arg))));
+      return;
+    case 'claim-starter':
+      dispatch((r) => runShop(r, (shop, wallet) => claimStarter(shop, wallet, arg as JokerId)));
       return;
     case 'claim-boss':
       dispatch((r) => runShop(r, claimBossReward));

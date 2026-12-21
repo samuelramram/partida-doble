@@ -29,6 +29,7 @@ describe('newRun', () => {
     expect(run.wallet.money).toBe(BALANCE.startingMoney);
     expect(run.wallet.baseDeck).toEqual(initialBaseDeck());
     expect(run.shop?.jokerOffers.length).toBe(BALANCE.shopJokerOffers);
+    expect(run.shop?.starterPicks).toHaveLength(BALANCE.starterPicks);
     expect(run.reforms.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -80,6 +81,15 @@ describe('flujo de un mes', () => {
     expect(run.monthLog[0]).toMatchObject({ mes: 1, approved: false });
     expect(run.lastMonth?.multa).toBeGreaterThan(0);
     expect(run.closing).toBeNull();
+    expect(run.shop?.starterPicks).toEqual([]);
+  });
+
+  it('la meta del mes 1 es más suave y la curva de los demás no se mueve', () => {
+    expect(monthTarget(1)).toBe(BALANCE.firstMonthTarget);
+    for (let mes = 2; mes <= 12; mes++) {
+      expect(monthTarget(mes)).toBe(Math.round((BALANCE.targetBase * BALANCE.targetMonthGrowth ** (mes - 1)) / 10) * 10);
+    }
+    expect(monthTarget(1, 2)).toBe(Math.round((BALANCE.firstMonthTarget * BALANCE.targetEjercicioGrowth) / 10) * 10);
   });
 
   it('el mes 3 trae al SAT salvo con Año electoral', () => {
@@ -113,6 +123,7 @@ describe('clausura y fin de ejercicio', () => {
     expect(next.wallet.polizaLevels).toEqual({});
     expect(next.wallet.carry).toEqual([]);
     expect(next.wallet.baseDeck).toEqual(initialBaseDeck());
+    expect(next.shop?.starterPicks).toHaveLength(BALANCE.starterPicks);
   });
 
   it('aprobar el mes 12 cierra el ejercicio completo', () => {

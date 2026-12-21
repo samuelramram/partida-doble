@@ -39,6 +39,8 @@ export const BALANCE = {
 
   // --- Meta del mes (GDD §5.3) ---
   targetBase: 320,
+  /** Meta del mes 1 (pedido de Samuel: 320 apretaba sin comodines); del mes 2 en adelante sigue la curva de targetBase. */
+  firstMonthTarget: 250,
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
   /** Meta de los meses de jefe = meta del mes × esto (rebalanceo v0.5: el bot perfecto aprueba ~50 %). */
@@ -46,6 +48,8 @@ export const BALANCE = {
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
+  /** Al iniciar cada ejercicio eliges 1 de estos comodines comunes gratis. */
+  starterPicks: 3,
   capacitacionPrice: 3,
   reformsPerEjercicio: [1, 2] as readonly [number, number],
   clausuraStartPenalty: 2, // tras una clausura, el siguiente ejercicio arranca con $2 menos
@@ -92,9 +96,7 @@ export const BALANCE = {
 
 /** Meta de puntos para un mes (1–12) de un ejercicio (1, 2, 3…). */
 export function monthTarget(mes: number, ejercicio = 1): number {
-  const raw =
-    BALANCE.targetBase *
-    BALANCE.targetMonthGrowth ** (mes - 1) *
-    BALANCE.targetEjercicioGrowth ** (ejercicio - 1);
+  const base = mes === 1 ? BALANCE.firstMonthTarget : BALANCE.targetBase * BALANCE.targetMonthGrowth ** (mes - 1);
+  const raw = base * BALANCE.targetEjercicioGrowth ** (ejercicio - 1);
   return Math.round(raw / 10) * 10;
 }

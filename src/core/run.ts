@@ -73,7 +73,7 @@ export function newRun(seed: number): RunState {
   const rng = new Rng(seed);
   const reforms = rollReforms(rng);
   const wallet = freshWallet(BALANCE.startingMoney);
-  const shop = openShop(rng.int(1, MAX_SEED), wallet, { bossBeaten: false });
+  const shop = openShop(rng.int(1, MAX_SEED), wallet, { bossBeaten: false, starter: true });
   return {
     seed,
     ejercicio: 1,
@@ -197,7 +197,7 @@ export function nextEjercicio(run: RunState): RunState {
   const reforms = rollReforms(rng);
   const penalty = run.phase === 'clausura' ? BALANCE.clausuraStartPenalty : 0;
   const wallet = freshWallet(BALANCE.startingMoney - penalty, run.wallet.nextUid);
-  const shop = openShop(rng.int(1, MAX_SEED), wallet, { bossBeaten: false });
+  const shop = openShop(rng.int(1, MAX_SEED), wallet, { bossBeaten: false, starter: true });
   return {
     ...run,
     ejercicio: run.ejercicio + 1,
