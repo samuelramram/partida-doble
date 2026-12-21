@@ -90,6 +90,9 @@ export function monthTarget(mes: number, ejercicio = 1): number {
 export const PLANT = {
   gridW: 16,
   gridH: 10,
+  /** Tope del progreso offline (GDD §3.5): 16 h. */
+  offlineCapTicks: 16 * 3600,
+  startingOperators: 3,
   /** Segundos que tarda un lote en avanzar una celda de banda. */
   beltTicksPerCell: 4,
   /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
@@ -98,7 +101,7 @@ export const PLANT = {
   compraLotes: 10,
 
   // --- Pedidos (GDD §3.4): 1 lote = 1,000 cajas ---
-  lotesBase: 24, // carga del mes 1: ~1.5 h con la línea inicial
+  lotesBase: 28, // carga del mes 1: ~1.5 h con la línea inicial
   lotesPerMonth: 2,
   lotesEjercicioGrowth: 1.1,
   ordersPerMonth: [2, 4] as readonly [number, number],
