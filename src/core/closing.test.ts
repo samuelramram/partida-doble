@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCard, type Card } from './cards';
-import { discard, peekCards, playHand, startClosing, type ClosingState } from './closing';
+import { discard, peekCards, playHand, previewHand, startClosing, type ClosingState } from './closing';
 import { newJoker } from './jokers';
 
 /** Deck ordenado: pares (bancos C n, capitalSocial A n) => cada par cuadra como asiento simple. */
@@ -154,5 +154,21 @@ describe('comodines en el cierre', () => {
     const s = start(pairsDeck(10), 1000, { jokers: [newJoker('software', 's')] });
     expect(peekCards(s).map((c) => c.id)).toEqual(s.drawPile.slice(0, 3).map((c) => c.id));
     expect(peekCards(start(pairsDeck(10)))).toEqual([]);
+  });
+});
+
+describe('previewHand (puntaje en vivo para la UI)', () => {
+  it('da el mismo resultado que jugar, sin cambiar el estado', () => {
+    const s0 = start(pairsDeck(10));
+    const before = structuredClone(s0);
+    const p = previewHand(s0, ['c0', 'a0']);
+    expect(p.score.points).toBe(playHand(s0, ['c0', 'a0']).score.points);
+    expect(s0).toEqual(before);
+  });
+
+  it('con menos de 2 cartas o tamaño inválido, regresa la evaluación sin puntaje', () => {
+    const s0 = start(pairsDeck(10));
+    expect(previewHand(s0, []).eval).toEqual({ ok: false, error: 'tamaño' });
+    expect(previewHand(s0, ['c0']).score.points).toBe(0);
   });
 });

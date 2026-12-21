@@ -154,13 +154,14 @@ export interface PlayResult {
 
 const ZERO_SCORE: HandScore = { poliza: null, sumCargos: 0, chips: 0, mult: 0, points: 0, triggered: [] };
 
-export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult {
-  if (prev.status !== 'jugando') throw new Error('El cierre del mes ya terminó');
-  const state = clone(prev);
-  const cards = takeFromHand(state, ids);
-  const ev = evaluateHand(cards, state.puenteCap);
-  if (!ev.ok) throw new Error(`Mano no jugable: ${ev.error}`);
+interface Judgement {
+  score: HandScore;
+  annulled: string | null;
+  halved: string | null;
+}
 
+/** Puntaje de una mano válida con jefes, comodines, niveles y reformas. */
+function judge(state: ClosingState, cards: readonly Card[], ev: HandEval & { ok: true }): Judgement {
   const skipBoss = state.ignoreBossFirstHand && state.history.length === 0;
   const violation = skipBoss ? null : checkBossRule(state.boss, cards);
   const halfRule = state.boss !== null && BOSSES[state.boss].ruleEffect === 'mitad';
@@ -175,6 +176,29 @@ export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult
         bonuses: state.bonuses,
       });
   if (halved) score = { ...score, points: Math.floor(score.points / 2) };
+  return { score, annulled, halved };
+}
+
+export interface HandPreview extends Judgement {
+  eval: HandEval;
+}
+
+/** Cómo puntuaría una selección, sin jugarla (para la UI). No muta. */
+export function previewHand(state: ClosingState, ids: readonly string[]): HandPreview {
+  const cards = ids.map((id) => state.hand.find((c) => c.id === id)).filter((c): c is Card => !!c);
+  const ev = evaluateHand(cards, state.puenteCap);
+  if (!ev.ok) return { eval: ev, score: ZERO_SCORE, annulled: null, halved: null };
+  return { eval: ev, ...judge(state, cards, ev) };
+}
+
+export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult {
+  if (prev.status !== 'jugando') throw new Error('El cierre del mes ya terminó');
+  const state = clone(prev);
+  const cards = takeFromHand(state, ids);
+  const ev = evaluateHand(cards, state.puenteCap);
+  if (!ev.ok) throw new Error(`Mano no jugable: ${ev.error}`);
+
+  const { score, annulled, halved } = judge(state, cards, ev);
   state.jokers = onHandPlayed(state.jokers, { balanced: ev.balanced, poliza: score.poliza });
 
   const newId = () => `${state.idPrefix}-x${state.nextId++}`;
