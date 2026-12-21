@@ -145,13 +145,14 @@ describe('bandas (conexiones dibujadas)', () => {
   });
 
   it('mover a un lugar ocupado truena y no cambia nada', () => {
-    const { l, a, b } = pair();
+    const { l, b } = pair();
     expect(() => moveMachine(l, b, 0, 0)).toThrow();
     expect(moveMachine(l, b, 6, 0).layout).toEqual(l);
   });
 
   it('una máquina puede moverse encima de su propia banda', () => {
     const { l, a, b } = pair();
+    expect(a).toBe('m1');
     const l2 = connect(l, a, b);
     const { layout, dropped } = moveMachine(l2, b, 2, 0);
     expect(dropped).toBe(0);

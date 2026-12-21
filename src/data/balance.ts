@@ -95,7 +95,17 @@ export const PLANT = {
   /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
   bufferSize: 4,
   /** Lotes de cartón que compra el almacén cada vez que se queda sin nada. */
-  compraLotes: 6,
+  compraLotes: 10,
+
+  // --- Pedidos (GDD §3.4): 1 lote = 1,000 cajas ---
+  lotesBase: 24, // carga del mes 1: ~1.5 h con la línea inicial
+  lotesPerMonth: 2,
+  lotesEjercicioGrowth: 1.1,
+  ordersPerMonth: [2, 4] as readonly [number, number],
+  orderLotesMin: 5,
+  orderLotesMax: 13,
+  /** Precio de venta sin IVA por lote, en miles (13 lotes ≈ 33: el total con IVA no pasa de 40). */
+  precioPorLote: 2.5,
   machines: {
     // ciclo: segundos por lote · merma: probabilidad de perder el lote · precio en la tienda
     almacen: { cycle: 30, merma: 0, price: 4 },

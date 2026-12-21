@@ -10,7 +10,7 @@ const sinMerma: SimConfig = {
   ...PLANT,
   machines: Object.fromEntries(
     Object.entries(PLANT.machines).map(([k, v]) => [k, { ...v, merma: 0 }]),
-  ) as SimConfig['machines'],
+  ) as unknown as SimConfig['machines'],
 };
 const count = (ev: SimEvent[], type: SimEvent['type']) => ev.filter((e) => e.type === type).length;
 
