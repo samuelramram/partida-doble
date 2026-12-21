@@ -1,6 +1,6 @@
 # PARTIDA DOBLE — Documento de diseño (GDD)
 
-> Nombre de trabajo. Versión 0.1 — 21 dic 2026.
+> Nombre de trabajo. Versión 0.3 — 21 dic 2026.
 > Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
 > Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
 
@@ -180,6 +180,7 @@ Una sola moneda: **$ Utilidad**. Se gasta en:
 - Comodines (3 ofrecidos al azar, re-roll con costo).
 - Cartas permanentes para el mazo base (ej. "Capital social", "Préstamo de socios" — montos útiles para cuadrar).
 - Quitar cartas malas del mazo ("Depuración de cuentas").
+- **Capacitación**: sube de nivel un tipo de póliza (ver §11.2).
 
 ### 5.6 Jefes trimestrales
 | Mes | Jefe | Regla especial del cierre |
@@ -312,6 +313,37 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 - El mes termina por producción.
 - Estilo diagrama limpio + skin de pánico tipo Excel.
 - Planta tycoon/idle persistente; cierre roguelike infinito con muchas runs distintas (§6).
+
+### 11.1 Reglas del cierre aclaradas (v0.2)
+- **Arrastre de cartas (Fase 1):** al terminar el mes solo se arrastran las cartas no jugadas de transacciones **incompletas** (jugaste parte de sus cartas, no todas). Se marcan como **"Pendiente"** (borde de otro color). Las transacciones completas o que no tocaste se van.
+  - Una Pendiente que lleva **2 meses** arrastrándose se convierte en **"Partida por aclarar"** (monto feo, estorba).
+  - Tope: **máximo 6 Pendientes** en el mazo; si hay más, las más viejas pasan a Partida por aclarar.
+  - Las "cartas de atraso" de §4 pertenecen al modo futuro "tú decides cuándo cerrar"; en Fase 1 este es el mecanismo de arrastre.
+- **Cuenta puente:** es una **carta** que viene en el mazo (no un botón). Absorbe **máximo 10** de diferencia (los comodines suben el tope) y deja en el mazo una **"Partida por aclarar"** por el monto que absorbió.
+- **No llegar a la meta (Fase 1):** multa en $. Si el $ queda negativo se acumula **deuda simple sin intereses**; si la deuda pasa un umbral → **clausura** y termina el ejercicio. No vencer al jefe del mes 12 también es clausura. (Crédito con intereses llega en Fase 3.)
+- **Puntaje con varios tipos de póliza:** cuenta **solo el de mayor rango**, como Balatro.
+
+### 11.2 Escalamiento del puntaje (v0.3)
+Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~300 mientras la meta sube ×1.35 mensual (mes 12 ≈ 8,100). Decisión: **la meta se queda; el jugador escala con comodines y capacitación**, como en Balatro.
+- **Pool de comodines de Fase 1:** los 8 de §5.4 (con números ajustados) + **~6 escalables** que crecen durante el ejercicio. Con rarezas (común / rara).
+- Los comodines se aplican **en orden de izquierda a derecha** (el orden importa): fichas, +mult y ×mult en secuencia.
+- **Capacitación** (nuevo artículo de tienda, §5.5): sube de nivel un tipo de póliza; cada nivel da +fichas y +mult permanentes **durante el ejercicio** (se reinicia con la run).
+- **Tienda de arranque** (llamada del builder): antes del mes 1 hay una tienda con $6 iniciales, para no empezar el ejercicio en seco. Sin ella, la simulación muestra un espiral de muerte temprano (fallas → sin $ → sin comodines).
+- Los valores finos viven en `balance.ts`, `data/jokers.ts` y `data/polizas.ts`; `npm run sim` corre un bot que juega ejercicios completos para checar la curva.
+
+### 11.3 Jefes: interpretación de reglas (v0.3, llamada del builder)
+- **Mano anulada por un jefe:** vale 0 y gasta la mano, pero no deja Diferencia por aclarar (no descuadró, la rechazaron).
+- **SAT:** una carta de IVA solo vale si en la mano va otra carta **de su misma transacción**.
+- **IMSS (decisión de Samuel):** una mano sin Sueldos **vale la mitad** en vez de anularse, y el mes trae **3 nóminas extra**. Anularla era un muro: obligaba a jugar puras pólizas de nómina chicas.
+- **Auditor:** una mano con cuenta puente se anula.
+- **Licenciado fiscalista:** ignora la regla de mano del jefe en la primera mano (no la meta ×2 del Dueño).
+- **Premio por vencer a un jefe (Fase 1):** un comodín raro gratis en la siguiente tienda.
+- **Vender comodines** en la tienda por la mitad de su precio (si no, con 5 espacios llenos no hay forma de cambiar).
+
+### 11.4 Ejercicio en Fase 1 (v0.3, llamada del builder)
+- **Reformas fiscales (pool de 3, se sortean 1–2 por ejercicio):** *IVA al 18 %* (el IVA sale más alto y cada carta de IVA da +5 fichas), *Deducción inmediata* (póliza de compras +20 fichas; adaptada porque aún no hay maquinaria) y *Año electoral* (sin jefe en el mes 3).
+- **Al pasar de ejercicio** (Fase 1, sin planta): $ vuelve a $6, comodines, niveles de Capacitación, mazo base, arrastre y deuda se reinician. Tras una **clausura**, el siguiente ejercicio arranca con **$2 menos** (en Fase 2 será "embargan la máquina más cara").
+- Se guarda el **historial** de ejercicios (cómo terminó, mes alcanzado, meses aprobados, puntos) para la pantalla de estados financieros.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

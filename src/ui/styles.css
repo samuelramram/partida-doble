@@ -1,0 +1,495 @@
+/* Partida Doble — papelería contable de planta: papel de libro mayor, tinta azul (cargo), roja (abono), sello violeta. */
+:root {
+  --papel: #e6ede3;
+  --renglon: #c9d6c5;
+  --ficha: #fbfcf8;
+  --grafito: #1e2a33;
+  --grafito-suave: #56636b;
+  --cargo: #1f4e8c;
+  --abono: #b3261e;
+  --sello: #5a3e8a;
+  --pendiente: #b7791f;
+  --ok: #2f6b3a;
+
+  --font: Bahnschrift, 'DIN Alternate', 'DIN 2014', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --radius-card: 3px;
+  --radius-ui: 2px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--grafito);
+  background-color: var(--papel);
+  /* renglones de libro mayor */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    var(--renglon) 27px,
+    var(--renglon) 28px
+  );
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sello);
+  outline-offset: 2px;
+}
+
+#app {
+  max-width: 1340px;
+  height: 100vh;
+  min-height: 600px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- barra superior ---------- */
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--grafito);
+}
+.topbar .periodo {
+  font-size: 22px;
+  font-weight: 700;
+  font-stretch: condensed;
+  letter-spacing: 0.01em;
+}
+.topbar .dato {
+  color: var(--grafito-suave);
+}
+.topbar .dato b {
+  color: var(--grafito);
+  font-weight: 600;
+}
+.topbar .spacer {
+  flex: 1;
+}
+.topbar .jefe {
+  color: var(--sello);
+  font-weight: 700;
+}
+.topbar .reformas {
+  font-size: 13px;
+  color: var(--grafito-suave);
+}
+
+/* ---------- fila de comodines + meta ---------- */
+.fila-sup {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+.comodines {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+.comodin {
+  width: 168px;
+  min-height: 68px;
+  padding: 6px 8px;
+  background: var(--ficha);
+  border: 1px solid var(--grafito);
+  border-radius: var(--radius-ui);
+  font-size: 12.5px;
+  position: relative;
+}
+.comodin h4 {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.comodin p {
+  margin: 0;
+  color: var(--grafito-suave);
+}
+.comodin .contador {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-weight: 700;
+  color: var(--sello);
+}
+.comodin.vacio {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--grafito-suave);
+  color: var(--grafito-suave);
+  display: grid;
+  place-items: center;
+}
+.comodin.activo {
+  border-color: var(--sello);
+  box-shadow: inset 0 0 0 1px var(--sello);
+}
+
+.meta {
+  width: 260px;
+  padding: 6px 10px;
+  border: 1px solid var(--grafito);
+  background: var(--ficha);
+  border-radius: var(--radius-ui);
+}
+.meta .numeros {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.meta .puntos {
+  font-size: 26px;
+  font-weight: 700;
+}
+.meta .objetivo {
+  color: var(--grafito-suave);
+}
+.meta .barra {
+  height: 6px;
+  margin-top: 6px;
+  background: var(--renglon);
+}
+.meta .barra span {
+  display: block;
+  height: 100%;
+  background: var(--grafito);
+}
+.meta .barra.lograda span {
+  background: var(--ok);
+}
+
+/* ---------- la póliza (zona de juego) ---------- */
+.poliza {
+  flex: 1;
+  min-height: 170px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 290px;
+  background: var(--ficha);
+  border: 1px solid var(--grafito);
+  border-radius: var(--radius-ui);
+  position: relative;
+}
+.poliza .col {
+  padding: 8px 14px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.poliza .col + .col {
+  border-left: 1px solid var(--grafito);
+}
+.poliza .col-titulo {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--grafito);
+}
+.poliza .col.debe .col-titulo {
+  color: var(--cargo);
+}
+.poliza .col.haber .col-titulo {
+  color: var(--abono);
+}
+.poliza ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+}
+.poliza li {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--renglon);
+}
+.poliza .debe li .monto {
+  color: var(--cargo);
+}
+.poliza .haber li .monto {
+  color: var(--abono);
+}
+.poliza .suma {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+}
+/* doble subrayado contable bajo los totales */
+.poliza .suma .monto {
+  border-bottom: 3px double currentColor;
+  min-width: 48px;
+  text-align: right;
+}
+.poliza .vacia {
+  color: var(--grafito-suave);
+  padding: 10px 0;
+}
+
+.poliza .dictamen {
+  border-left: 1px solid var(--grafito);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sello {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border: 3px solid currentColor;
+  border-radius: 4px;
+  font-size: 24px;
+  font-weight: 700;
+  font-stretch: condensed;
+  letter-spacing: 0.04em;
+  transform: rotate(-5deg);
+  opacity: 0.88;
+}
+.sello.cuadra {
+  color: var(--sello);
+}
+.sello.descuadra {
+  color: var(--abono);
+}
+.sello.espera {
+  color: var(--grafito-suave);
+  border-style: dashed;
+  transform: none;
+  font-size: 18px;
+}
+.sello.aprobado {
+  color: var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sello.nuevo {
+    animation: estampa 160ms ease-out;
+  }
+  @keyframes estampa {
+    from {
+      transform: rotate(-5deg) scale(1.35);
+      opacity: 0;
+    }
+  }
+}
+.dictamen .tipo {
+  font-size: 17px;
+  font-weight: 700;
+}
+.dictamen .formula {
+  font-size: 15px;
+}
+.dictamen .formula b {
+  font-size: 22px;
+}
+.dictamen .aviso {
+  color: var(--abono);
+  font-size: 13.5px;
+}
+.dictamen .nota {
+  color: var(--grafito-suave);
+  font-size: 13.5px;
+}
+
+/* ---------- mano ---------- */
+.mano {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 166px;
+}
+.carta {
+  width: 112px;
+  height: 150px;
+  padding: 7px 8px;
+  background: var(--ficha);
+  border: 1px solid var(--grafito);
+  border-left-width: 6px;
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  transition: transform 90ms ease-out;
+}
+.carta.c {
+  border-left-color: var(--cargo);
+}
+.carta.a {
+  border-left-color: var(--abono);
+}
+.carta.p {
+  border-left-color: var(--sello);
+}
+.carta .cuenta {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  min-height: 2.3em;
+}
+.carta .monto {
+  margin-top: auto;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: right;
+}
+.carta.c .monto,
+.carta.c .lado {
+  color: var(--cargo);
+}
+.carta.a .monto,
+.carta.a .lado {
+  color: var(--abono);
+}
+.carta.p .monto,
+.carta.p .lado {
+  color: var(--sello);
+}
+.carta .lado {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.carta .tecla {
+  position: absolute;
+  bottom: 5px;
+  left: 8px;
+  font-size: 11px;
+  color: var(--grafito-suave);
+}
+.carta .marca {
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.carta.pendiente {
+  border-color: var(--pendiente);
+  border-left-color: var(--pendiente);
+  box-shadow: inset 0 0 0 1px var(--pendiente);
+}
+.carta.pendiente .marca {
+  color: var(--pendiente);
+}
+.carta.aclarar {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0,
+    transparent 7px,
+    rgba(179, 38, 30, 0.09) 7px,
+    rgba(179, 38, 30, 0.09) 9px
+  );
+}
+.carta.aclarar .marca {
+  color: var(--abono);
+}
+.carta.sel {
+  transform: translateY(-14px);
+  box-shadow: 0 3px 0 var(--grafito);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carta {
+    transition: none;
+  }
+}
+
+/* ---------- acciones ---------- */
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.btn {
+  padding: 8px 18px;
+  border: 2px solid var(--grafito);
+  border-radius: var(--radius-ui);
+  background: var(--ficha);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn.primario {
+  background: var(--grafito);
+  color: var(--ficha);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.acciones .contadores {
+  display: flex;
+  gap: 18px;
+  margin-left: 8px;
+  color: var(--grafito-suave);
+}
+.acciones .contadores b {
+  color: var(--grafito);
+  font-size: 18px;
+}
+.acciones .spacer {
+  flex: 1;
+}
+.acciones .ayuda {
+  font-size: 12.5px;
+  color: var(--grafito-suave);
+}
+.peek {
+  font-size: 13px;
+  color: var(--grafito-suave);
+}
+.peek span {
+  margin-left: 8px;
+}
+
+/* ---------- avisos ---------- */
+.toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--grafito);
+  color: var(--ficha);
+  padding: 8px 16px;
+  border-radius: var(--radius-ui);
+  font-size: 14px;
+}
+
+/* ---------- pantallas simples (tienda provisional, fin de mes) ---------- */
+.pantalla {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 20px;
+}
+.pantalla h2 {
+  margin: 0;
+  font-size: 28px;
+  font-stretch: condensed;
+}
+.pantalla p {
+  margin: 0;
+  max-width: 64ch;
+}
