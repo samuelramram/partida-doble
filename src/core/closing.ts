@@ -2,8 +2,10 @@
 import { BALANCE } from '../data/balance';
 import type { Card } from './cards';
 import { evaluateHand, handConsequences, type HandEval } from './hand';
+import { closingMods, onHandPlayed, type JokerInstance } from './jokers';
 import { Rng } from './rng';
 import { scoreHand, type HandScore } from './scoring';
+import type { PolizaId } from '../data/polizas';
 
 export type ClosingStatus = 'jugando' | 'aprobado' | 'agotado';
 
@@ -28,6 +30,15 @@ export interface ClosingState {
   newAclarar: Card[];
   history: PlayedHand[];
   status: ClosingStatus;
+  /** Comodines activos, en orden (el orden importa). */
+  jokers: JokerInstance[];
+  /** $ disponible (para comodines como Caja chica). */
+  money: number;
+  polizaLevels: Partial<Record<PolizaId, number>>;
+  /** Cartas por aclarar que el Becario sacó del mazo este mes. */
+  clearedByBecario: Card[];
+  /** Cuántas cartas del mazo se pueden ver (Software de contabilidad). */
+  peek: number;
   rngState: number;
   /** Prefijo para ids de cartas nuevas (ej. "e1m3"). */
   idPrefix: string;
@@ -42,6 +53,9 @@ export interface StartClosingOpts {
   hands?: number;
   discards?: number;
   puenteCap?: number;
+  jokers?: readonly JokerInstance[];
+  money?: number;
+  polizaLevels?: Partial<Record<PolizaId, number>>;
   /** false solo para pruebas/tutorial: respeta el orden dado. */
   shuffle?: boolean;
 }
@@ -59,12 +73,24 @@ function updateStatus(state: ClosingState): void {
 export function startClosing(opts: StartClosingOpts): ClosingState {
   const rng = new Rng(0);
   rng.state = opts.rngState;
-  const deck = opts.shuffle === false ? [...opts.cards] : rng.shuffle(opts.cards);
+  const jokers = structuredClone([...(opts.jokers ?? [])]);
+  const mods = closingMods(jokers);
+
+  // Becario: saca del mazo las primeras cartas por aclarar.
+  const cards = [...opts.cards];
+  const clearedByBecario: Card[] = [];
+  for (let n = 0; n < mods.clearAclarar; n++) {
+    const i = cards.findIndex((c) => c.origin === 'aclarar');
+    if (i < 0) break;
+    clearedByBecario.push(cards.splice(i, 1)[0]);
+  }
+
+  const deck = opts.shuffle === false ? cards : rng.shuffle(cards);
   const state: ClosingState = {
     target: opts.target,
     score: 0,
     handsLeft: opts.hands ?? BALANCE.handsPerMonth,
-    discardsLeft: opts.discards ?? BALANCE.discardsPerMonth,
+    discardsLeft: (opts.discards ?? BALANCE.discardsPerMonth) + mods.extraDiscards,
     puenteCap: opts.puenteCap ?? BALANCE.puenteCap,
     drawPile: deck,
     hand: [],
@@ -73,6 +99,11 @@ export function startClosing(opts: StartClosingOpts): ClosingState {
     newAclarar: [],
     history: [],
     status: 'jugando',
+    jokers,
+    money: opts.money ?? 0,
+    polizaLevels: { ...(opts.polizaLevels ?? {}) },
+    clearedByBecario,
+    peek: mods.peek,
     rngState: rng.state,
     idPrefix: opts.idPrefix,
     nextId: 1,
@@ -109,7 +140,8 @@ export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult
   const ev = evaluateHand(cards, state.puenteCap);
   if (!ev.ok) throw new Error(`Mano no jugable: ${ev.error}`);
 
-  const score = scoreHand(ev);
+  const score = scoreHand(ev, { jokers: state.jokers, money: state.money, polizaLevels: state.polizaLevels });
+  state.jokers = onHandPlayed(state.jokers, { balanced: ev.balanced, poliza: score.poliza });
   const newId = () => `${state.idPrefix}-x${state.nextId++}`;
   state.newAclarar.push(...handConsequences(ev, newId));
   state.played.push(...cards);
@@ -132,4 +164,9 @@ export function discard(prev: ClosingState, ids: readonly string[]): ClosingStat
   refill(state);
   updateStatus(state);
   return state;
+}
+
+/** Cartas del mazo que el jugador puede ver (Software de contabilidad). */
+export function peekCards(state: ClosingState): Card[] {
+  return state.drawPile.slice(0, state.peek);
 }

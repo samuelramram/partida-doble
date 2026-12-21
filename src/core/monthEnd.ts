@@ -2,6 +2,7 @@
 import { BALANCE } from '../data/balance';
 import { isPendiente, makeCard, uglyAmount, type Card } from './cards';
 import type { ClosingState } from './closing';
+import { onMonthEnd, type JokerInstance } from './jokers';
 
 function toPartidaPorAclarar(card: Card): Card {
   return makeCard(`${card.id}-pa`, 'partidaPorAclarar', card.side ?? 'C', uglyAmount(card.amount), {
@@ -104,6 +105,8 @@ export function monthEconomy(input: EconomyInput): EconomyResult {
 
 export interface MonthResult extends EconomyResult {
   carry: Card[];
+  /** Comodines tras el fin de mes (los que crecen por mes aprobado ya crecieron). */
+  jokers: JokerInstance[];
 }
 
 export function closeMonth(
@@ -116,5 +119,5 @@ export function closeMonth(
     newAclarar: state.newAclarar,
   });
   const eco = monthEconomy({ score: state.score, target: state.target, handsLeft: state.handsLeft, ...ctx });
-  return { ...eco, carry };
+  return { ...eco, carry, jokers: onMonthEnd(state.jokers, { approved: eco.approved }) };
 }

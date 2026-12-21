@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCard, type Card } from './cards';
-import { discard, playHand, startClosing, type ClosingState } from './closing';
+import { discard, peekCards, playHand, startClosing, type ClosingState } from './closing';
+import { newJoker } from './jokers';
 
 /** Deck ordenado: pares (bancos C n, capitalSocial A n) => cada par cuadra como asiento simple. */
 function pairsDeck(n: number, amount = 5): Card[] {
@@ -116,5 +117,42 @@ describe('discard', () => {
     s = discard(s, ['a0']);
     s = discard(s, ['c1']);
     expect(() => discard(s, ['a1'])).toThrow();
+  });
+});
+
+describe('comodines en el cierre', () => {
+  it('Contralor suma descartes y Becario saca una carta por aclarar del mazo', () => {
+    const aclarar = makeCard('pa1', 'partidaPorAclarar', 'C', 7, { origin: 'aclarar' });
+    const s = start([...pairsDeck(5), aclarar], 1000, {
+      jokers: [newJoker('contralor', 'j1'), newJoker('becario', 'j2')],
+    });
+    expect(s.discardsLeft).toBe(4);
+    expect([...s.hand, ...s.drawPile].map((c) => c.id)).not.toContain('pa1');
+    expect(s.clearedByBecario.map((c) => c.id)).toEqual(['pa1']);
+  });
+
+  it('el puntaje usa comodines, dinero y niveles; los contadores crecen al jugar', () => {
+    const s0 = start(pairsDeck(10), 1000, {
+      jokers: [newJoker('archivero', 'a'), newJoker('cajaChica', 'b')],
+      money: 4,
+      polizaLevels: { simple: 1 },
+    });
+    // simple nivel 1: fichas 5, mult 2; caja chica $4 ⇒ +2 mult ⇒ (5 + 5) × 4
+    const r1 = playHand(s0, ['c0', 'a0']);
+    expect(r1.score.points).toBe(40);
+    expect(r1.state.jokers[0].counter).toBe(1);
+    // archivero ya suma 3: (5 + 5 + 3) × 4
+    expect(playHand(r1.state, ['c1', 'a1']).score.points).toBe(52);
+  });
+
+  it('descuadrar destruye la Política de cero diferencias', () => {
+    const s0 = start(pairsDeck(10), 1000, { jokers: [newJoker('ceroDiferencias', 'z')] });
+    expect(playHand(s0, ['c0', 'c1']).state.jokers).toEqual([]);
+  });
+
+  it('peek muestra las siguientes cartas del mazo con Software', () => {
+    const s = start(pairsDeck(10), 1000, { jokers: [newJoker('software', 's')] });
+    expect(peekCards(s).map((c) => c.id)).toEqual(s.drawPile.slice(0, 3).map((c) => c.id));
+    expect(peekCards(start(pairsDeck(10)))).toEqual([]);
   });
 });

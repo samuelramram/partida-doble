@@ -1,6 +1,6 @@
 # PARTIDA DOBLE — Documento de diseño (GDD)
 
-> Nombre de trabajo. Versión 0.2 — 21 dic 2026.
+> Nombre de trabajo. Versión 0.3 — 21 dic 2026.
 > Juego personal de Samuel para tiempos muertos en la oficina. Se construye con Claude Code.
 > Repo: https://github.com/samuelramram/partida-doble · Juego publicado (GitHub Pages): https://samuelramram.github.io/partida-doble/
 
@@ -180,6 +180,7 @@ Una sola moneda: **$ Utilidad**. Se gasta en:
 - Comodines (3 ofrecidos al azar, re-roll con costo).
 - Cartas permanentes para el mazo base (ej. "Capital social", "Préstamo de socios" — montos útiles para cuadrar).
 - Quitar cartas malas del mazo ("Depuración de cuentas").
+- **Capacitación**: sube de nivel un tipo de póliza (ver §11.2).
 
 ### 5.6 Jefes trimestrales
 | Mes | Jefe | Regla especial del cierre |
@@ -321,6 +322,12 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 - **Cuenta puente:** es una **carta** que viene en el mazo (no un botón). Absorbe **máximo 10** de diferencia (los comodines suben el tope) y deja en el mazo una **"Partida por aclarar"** por el monto que absorbió.
 - **No llegar a la meta (Fase 1):** multa en $. Si el $ queda negativo se acumula **deuda simple sin intereses**; si la deuda pasa un umbral → **clausura** y termina el ejercicio. No vencer al jefe del mes 12 también es clausura. (Crédito con intereses llega en Fase 3.)
 - **Puntaje con varios tipos de póliza:** cuenta **solo el de mayor rango**, como Balatro.
+
+### 11.2 Escalamiento del puntaje (v0.3)
+Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~300 mientras la meta sube ×1.35 mensual (mes 12 ≈ 8,100). Decisión: **la meta se queda; el jugador escala con comodines y capacitación**, como en Balatro.
+- **Pool de comodines de Fase 1:** los 8 de §5.4 (con números ajustados) + **~6 escalables** que crecen durante el ejercicio. Con rarezas (común / rara).
+- Los comodines se aplican **en orden de izquierda a derecha** (el orden importa): fichas, +mult y ×mult en secuencia.
+- **Capacitación** (nuevo artículo de tienda, §5.5): sube de nivel un tipo de póliza; cada nivel da +fichas y +mult permanentes **durante el ejercicio** (se reinicia con la run).
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

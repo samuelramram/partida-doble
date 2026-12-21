@@ -3,6 +3,7 @@ import { makeCard, makePuente, type Card } from './cards';
 import { discard, playHand, startClosing } from './closing';
 import { carryOver, closeMonth, monthEconomy } from './monthEnd';
 import { buildTransaction } from './transactions';
+import { newJoker } from './jokers';
 
 const pend = (card: Card, age: number): Card => ({ ...card, pendingAge: age });
 
@@ -118,5 +119,24 @@ describe('closeMonth (integración con el cierre)', () => {
     const r = closeMonth(s, { money: 0, debt: 0, isFinalBoss: false });
     expect(r.approved).toBe(true);
     expect(r.carry).toEqual([]); // la venta no se tocó: se va
+  });
+});
+
+describe('closeMonth con comodines', () => {
+  it('Godín de 20 años crece si se aprueba el mes; lo aclarado por el Becario no regresa', () => {
+    const nomina = buildTransaction('nomina', 'n1', 8).cards;
+    const aclarar = makeCard('pa1', 'partidaPorAclarar', 'C', 7, { origin: 'aclarar' });
+    let s = startClosing({
+      cards: [...nomina, aclarar],
+      target: 20,
+      rngState: 1,
+      idPrefix: 'e1m1',
+      shuffle: false,
+      jokers: [newJoker('godin20', 'g'), newJoker('becario', 'b')],
+    });
+    s = playHand(s, ['n1-0', 'n1-1']).state;
+    const r = closeMonth(s, { money: 0, debt: 0, isFinalBoss: false });
+    expect(r.jokers.find((j) => j.id === 'godin20')?.counter).toBe(1);
+    expect(r.carry).toEqual([]);
   });
 });
