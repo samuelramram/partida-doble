@@ -8,7 +8,7 @@ const T0 = 1_700_000_000_000;
 const started = () => startPlantMonth(newPlant(11, T0), new Rng(4), { ejercicio: 1, mes: 1 });
 const TICKS_PER_DAY = (24 * 60) / PLANT.gameMinutesPerTick;
 
-describe('reloj de juego (GDD §3.5)', () => {
+describe('reloj de juego (GDD §3.6)', () => {
   it('el mes arranca el día 1 a las 00:00 y avanza gameMinutesPerTick por tick', () => {
     expect(gameClock(0)).toEqual({ day: 1, hour: 0, minute: 0, overtime: false });
     expect(gameClock(10)).toMatchObject({ day: 1, hour: Math.floor((10 * PLANT.gameMinutesPerTick) / 60) });

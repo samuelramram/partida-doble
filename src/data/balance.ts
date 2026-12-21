@@ -122,7 +122,7 @@ export type Speed = 0 | 1 | 2 | 3;
 export const PLANT = {
   gridW: 16,
   gridH: 10,
-  // --- Tiempo (GDD §3.5): corre solo con la pestaña abierta; al cerrarla se congela ---
+  // --- Tiempo (GDD §3.6): corre solo con la pestaña abierta; al cerrarla se congela ---
   /** Velocidades de la planta: pausa, ×1, ×2, ×3, sin penalización. */
   speeds: [0, 1, 2, 3] as readonly Speed[],
   /** Minutos de juego por tick: 5,400 ticks (90 min reales a ×1) = un mes de 30 días. */

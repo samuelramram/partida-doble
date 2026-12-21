@@ -64,12 +64,20 @@ Si operaste bien, llegas al cierre con un mazo sano. Si la operaste a lo loco, t
 
 ## 3. La planta (capa Factorio de bolsillo)
 
+> **v0.7 — Planta activa (pedido de Samuel; propuesta pendiente de su OK).** Problema que resuelve: mientras la planta corre no hay nada que hacer. Regla de diseño: cada minuto de planta debe ofrecer al menos una decisión con consecuencia. Casi todas las decisiones de planta se pagan en el **mazo del cierre** (más merma, más mantenimiento, descuentos), no en tiempo perdido. Así las dos capas siguen amarradas.
+
 ### 3.1 Espacio
 - Nave en cuadrícula **16 × 10** celdas (ampliable con mejoras de "renta de bodega").
-- Cada máquina ocupa 1×1 a 3×2 celdas. Las **bandas** conectan salidas con entradas (1 celda, con dirección).
+- Cada máquina ocupa 1×1 a 3×2 celdas. Las **bandas** se dibujan de la salida de una máquina a la entrada de otra y se trazan solas, sin cruzarse (§11.5).
 - Todo cabe en una pantalla de 1366×768 sin scroll.
 
-### 3.2 Proceso y máquinas
+### 3.2 Construir en caliente
+- **En cualquier momento** (planta corriendo, en pausa o viéndola desde la tienda o el cierre): **comprar** máquinas con $, **colocar**, **mover**, **guardar en bodega** y **conectar o desconectar** bandas.
+- Se compra desde el panel de la planta, al mismo precio que en la tienda. La tienda sigue vendiendo máquinas.
+- Mover una máquina la para mientras la reacomodas. Los lotes que tenía adentro vuelven al buffer de la máquina anterior: no se pierden.
+- Nunca se puede dejar el juego sin línea: no se guarda la última máquina de un tipo (regla actual).
+
+### 3.3 Proceso, máquinas y perilla de ritmo
 Flujo de una caja plegadiza:
 
 ```
@@ -79,40 +87,74 @@ Almacén MP (cartón) → Impresora offset → [Barnizadora/Laminadora] → Suaj
 | Máquina | Entrada → Salida | Stats clave |
 |---|---|---|
 | Almacén MP | compras → pliegos | capacidad |
-| Impresora offset | pliego → pliego impreso | velocidad, merma %, setup por cambio de trabajo |
-| Barnizadora | impreso → impreso barnizado | velocidad, merma % (solo cajas premium) |
-| Suajadora | impreso → piezas suajadas (N por pliego) | velocidad, merma %, prob. de atasco |
-| Pegadora | suajada → caja pegada | velocidad (suele ser cuello de botella), merma % |
+| Impresora offset | pliego → pliego impreso | velocidad, merma %, **setup por cambio de pedido** (placas) |
+| Barnizadora | impreso → impreso barnizado | velocidad, merma % (solo cajas premium, Fase 3) |
+| Suajadora | impreso → piezas suajadas | velocidad, merma %, **setup por cambio de tipo de caja** (suaje) |
+| Pegadora | suajada → caja pegada | velocidad (suele ser cuello de botella), merma %, setup corto por tipo |
 | Embarque | cajas → pedido entregado | — |
 
-Cada máquina tiene **niveles** (1–3) que mejoran velocidad, merma o confiabilidad. Pueden existir varias del mismo tipo en paralelo.
+- **Perilla de ritmo por máquina** (impresora, suajadora y pegadora). Se cambia en caliente y sin costo:
 
-### 3.3 Operadores
-- Cada máquina necesita 1 operador asignado para correr; sin operador, se para.
-- Los operadores cuestan nómina (que se vuelve carta en el cierre).
-- Rasgos simples por operador (MVP: ninguno; Fase 3: "rápido", "cuidadoso", "faltista").
+  | Ritmo | Ciclo | Merma | Desgaste |
+  |---|---|---|---|
+  | Cuidadoso | ×1.35 | ×0.5 | ×0.7 |
+  | Normal | ×1 | ×1 | ×1 |
+  | Forzado | ×0.7 | ×2 | ×1.6 |
 
-### 3.4 Pedidos
-- Al iniciar el mes llegan **2–4 pedidos** (cliente ficticio, cantidad, tipo de caja, precio, IVA).
-- Tipos de caja: **sencilla** (impresión + suaje + pegado) y **premium** (+ barniz, mejor precio).
-- Puedes aceptar pedidos extra durante el mes (eventos). Aceptar más = más ventas y más presión en la línea.
+  Forzar la pegadora acelera el mes, pero cada lote mermado es una carta de merma en el cierre y el desgaste acerca la siguiente falla.
+- Cada máquina tiene **niveles** (1–3) que mejoran velocidad, merma o confiabilidad (Fase 3). Puede haber varias del mismo tipo en paralelo.
 
-### 3.5 Simulación
+### 3.4 Operadores en caliente
+- Cada máquina que lo requiere necesita 1 operador asignado para correr. Sin operador, se para.
+- **Contratar** desde el panel de la planta en cualquier momento, con $ (mismo precio que en la tienda).
+- **Reasignar** en cualquier momento. El operador tarda **1 h de juego** en llegar a la otra máquina, y mientras tanto ninguna de las dos tiene operador. Mover gente tiene precio, pero chico.
+- La nómina se vuelve carta en el cierre: cuenta a quien esté contratado al cerrar el mes.
+- Rasgos ("rápido", "cuidadoso", "faltista"): Fase 3.
+
+### 3.5 Pedidos y cola de producción
+- Al iniciar el mes llegan **2–4 pedidos**. Cada uno trae cliente ficticio, lotes, **tipo de caja**, precio, IVA y **fecha compromiso** (día del mes).
+- **Tipos de caja** (todos usan la misma línea): **recta**, **fondo automático** y **exhibidor**. La premium con barniz llega en Fase 3 con la barnizadora.
+- **Cola reordenable:** los pedidos se acomodan arrastrando o con ↑/↓. La línea surte en ese orden, y cada lote en tránsito lleva su pedido.
+- **Tiempos de setup:** la máquina no produce mientras dura su setup.
+
+  | Máquina | Cambio | Setup |
+  |---|---|---|
+  | Impresora | de pedido (placas) | ~2 h de juego |
+  | Suajadora | de tipo de caja (suaje) | ~6 h de juego |
+  | Pegadora | de tipo de caja | ~2 h de juego |
+
+  Juntar en la cola los pedidos del mismo tipo ahorra setups, pero puede hacer que otro pedido llegue tarde.
+- **Entregar tarde** no castiga en el momento: el pedido genera una carta **"Descuento por retraso"** en el cierre, ligada a su venta.
+- Durante el mes pueden llegar pedidos extra por evento (§3.8).
+
+### 3.6 Simulación y tiempo
 - **Determinista con semilla.** Tick fijo: 1 tick = 1 s real a ×1.
 - **Tiempo estilo tycoon (decisión de Samuel, v0.6):**
-  - **Reloj de juego visible:** "Día 12 · 14:24". 1 tick = 8 min de juego, así que un mes de 30 días son 5,400 ticks (90 min reales a ×1). El reloj del mes arranca en el día 1 a las 00:00 cuando llegan los pedidos. Si la planta pasa del día 30, el reloj se pone en rojo (horas extra) sin ningún castigo.
-  - **Velocidad:** Pausa / ×1 / ×2 / ×3, sin penalización: se produce exactamente lo mismo, solo más rápido. Se guarda con la partida. Teclas en la planta: Espacio pausa y reanuda, 0–3 eligen velocidad.
-  - **Corre mientras la pestaña esté abierta, aunque esté en segundo plano.** El avance se calcula con timestamps: el navegador frena los timers de las pestañas inactivas, pero se cobra todo lo transcurrido. Si entre dos pasos pasan más de 15 min (la compu se durmió con la pestaña abierta), solo cuentan 15. Al volver a la pestaña sale "Mientras estabas en otra pestaña…".
-  - **Al cerrar la pestaña se congela.** No hay progreso offline: al abrir, la planta sigue exactamente donde se quedó.
-  - **Estimado de lo que falta** para embarcar todo, en tiempo de juego y en tiempo real a la velocidad actual ("Faltan ~9 días 4 h · ≈ 18 min reales a ×3"). Antes de embarcar 3 lotes usa el ritmo teórico de la etapa más lenta (máquinas con operador, merma, llenado de la línea); después, el ritmo real del mes. Si una etapa no tiene máquina trabajando, avisa "Línea parada".
-- **Barra de fases (guía entre modos):** siempre arriba, Tienda → Planta (tycoon) → Cierre (roguelike). Marca la fase en curso, la que estás viendo y las ya hechas. Cuando la planta embarca todo, un botón pulsante lleva al cierre; desde el cierre, "Ver la planta" regresa a la nave (quieta hasta el siguiente mes) y el paso del cierre en la barra te devuelve.
-- **Ritmo inicial (afinable):** con la línea inicial, el primer mes se completa en ~3–4 h de planta corriendo. Una planta optimizada debería bajar a ~1 h.
+  - **Reloj de juego visible:** "Día 12 · 14:24". Un mes de 30 días equivale al tiempo que tarda la línea inicial en surtir el mes 1. El reloj arranca el día 1 a las 00:00 cuando llegan los pedidos. Pasado el día 30 se pone en rojo (horas extra), sin castigo.
+  - **Velocidad:** Pausa / ×1 / ×2 / ×3, sin penalización: se produce lo mismo, solo más rápido. Se guarda con la partida. Teclas en la planta: Espacio pausa y reanuda, 0–3 eligen velocidad.
+  - **Corre mientras la pestaña esté abierta, aunque esté en segundo plano.** El avance va por timestamps, así que los timers lentos de las pestañas inactivas no frenan la planta. Si entre dos pasos pasan más de 15 min (la compu se durmió), solo cuentan 15. Al volver sale "Mientras estabas en otra pestaña…".
+  - **Al cerrar la pestaña se congela.** No hay progreso offline: al abrir, la planta sigue donde se quedó.
+  - **Estimado de lo que falta**, en tiempo de juego y en tiempo real a la velocidad actual ("Faltan ~9 días 4 h · ≈ 3 min reales a ×3"). Si una etapa no tiene máquina trabajando, avisa "Línea parada".
+- **Barra de fases (guía entre modos):** siempre arriba, Tienda → Planta (tycoon) → Cierre (roguelike). Marca la fase en curso, la que estás viendo y las ya hechas. Al embarcar todo, un botón pulsante lleva al cierre. Desde el cierre, "Ver la planta" regresa a la nave.
+- **Ritmo (v0.7):** con la línea inicial, el **mes 1 dura ~10 min reales a ×3** (~30 min a ×1) mientras aprendes. Para lograrlo, los tiempos de la planta (ciclos, bandas, setups) bajan a un tercio. El mazo no cambia: los lotes del mes siguen igual. Con 1,800 ticks por mes, cada tick vale 24 min de juego. Los meses siguientes crecen en lotes, y ampliar la planta los regresa a ~10 min.
 
-### 3.6 Fallas y eventos (idle con eventos)
-- Fallas: atasco de suajadora, tinta mal en impresión, pegadora descalibrada. Frenan la máquina o suben su merma hasta que las atiendes (un clic + costo de mantenimiento).
-- Eventos: "Cliente pide 20 mil cajas urgentes", "Proveedor de cartón sube precio", "Falta un operador hoy".
-- Los eventos pendientes se ven en el **título de la pestaña** (`🔴 2 · Partida Doble` o, en modo pánico, `(2) Conciliación_dic.xlsx`).
-- Ignorar un evento nunca causa desastre instantáneo: su efecto se acumula gradualmente.
+### 3.7 Desgaste y mantenimiento
+- Cada máquina acumula **desgaste** de 0 a 100 % al producir (más rápido en Forzado). Con más desgaste sube su merma y la probabilidad de falla.
+- **Mantenimiento preventivo:** botón por máquina. La para **~4 h de juego**, regresa el desgaste a 0 y genera una carta chica de **mantenimiento** en el cierre (el tipo `mantenimiento` ya existe). La operación sigue sin gastar $ (§11.5).
+- **Correctivo** (tras una falla): para más tiempo (~10 h de juego) y su carta de mantenimiento es más grande. Prevenir sale más barato que reparar.
+
+### 3.8 Fallas y eventos (adelantados de la Fase 3)
+- **Fallas** (probabilidad según el desgaste):
+  - **Atasco de suajadora:** la para.
+  - **Tinta mal en la impresora:** merma ×3.
+  - **Pegadora descalibrada:** ciclo ×1.5.
+
+  Siguen así hasta que la atiendes con un clic, que dispara el correctivo. Ignorarlas nunca es desastre instantáneo: el daño se acumula.
+- **Eventos** (2–3 por mes con la línea inicial):
+  - **"Cliente pide 20 mil cajas urgentes":** aceptar o rechazar. Si aceptas, es un pedido extra con fecha corta: más venta y más presión.
+  - **"Proveedor de cartón sube precio":** la siguiente compra sale más cara, así que su carta es más grande.
+  - **"Falta un operador hoy":** una máquina se queda sin operador 1 día de juego; reasigna a alguien o espera.
+- Lo pendiente (fallas sin atender, eventos por decidir) se ve en el **título de la pestaña** (`🔴 2 · Partida Doble`, o en modo pánico `(2) Conciliación_dic.xlsx`), en un aviso y marcado en la nave. **El juego no se pausa solo.**
 
 ---
 
@@ -126,7 +168,9 @@ Cada transacción de la planta genera **movimientos**. Cada movimiento es una ca
 | Embarque de pedido | Clientes **C** 23 · Ventas **A** 20 · IVA trasladado **A** 3 |
 | Merma | Costo de merma **C** 4 · Inventario MP **A** 4 |
 | Nómina de operadores | Sueldos **C** 8 · Bancos **A** 8 |
-| Reparación de falla | Mantenimiento **C** 3 · Bancos **A** 3 |
+| Mantenimiento preventivo (v0.7) | Mantenimiento **C** 5 · Bancos **A** 5 |
+| Reparación de falla (correctivo) | Mantenimiento **C** 10 · Bancos **A** 10 |
+| Pedido entregado tarde (v0.7) | Descuentos sobre ventas **C** 5 · Clientes **A** 5 |
 | Cobranza | Bancos **C** 23 · Clientes **A** 23 |
 | Pago a proveedor | Proveedores **C** 12 · Bancos **A** 12 |
 
@@ -269,7 +313,7 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
   - Vite debe usar `base: '/partida-doble/'` para que las rutas funcionen en Pages.
   - **Fase 1:** botones "Copiar partida" / "Pegar partida" que exportan el guardado como un texto corto comprimido (pegable en un chat, correo o nota) + exportar/importar archivo JSON.
   - **Fase 2+:** sincronización automática en la nube (Supabase plan gratis con login por enlace al correo). Al abrir, el juego baja la partida más reciente; al guardar, la sube. Regla de conflicto: gana el guardado con timestamp más nuevo, y se avisa si las dos PCs tienen cambios sin sincronizar.
-  - La planta no avanza con el juego cerrado (§3.5), así que da igual en qué PC abras: sigue donde se quedó en el último guardado.
+  - La planta no avanza con el juego cerrado (§3.6), así que da igual en qué PC abras: sigue donde se quedó en el último guardado.
 - **Rendimiento:** debe correr fluido en una PC de oficina modesta. El reloj de la planta da un paso cada 250 ms y solo guarda y repinta cuando avanza un tick.
 - **Constantes de balance** en un solo archivo (`src/data/balance.ts`) para afinar sin buscar números regados.
 
@@ -287,7 +331,7 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 
 ### Fase 2 — La planta mínima
 - Cuadrícula, bandas, 5 tipos de máquina nivel 1, operadores, pedidos, embarque.
-- Simulación en vivo con reloj de juego y velocidad (sin progreso offline, §3.5).
+- Simulación en vivo con reloj de juego y velocidad (sin progreso offline, §3.6).
 - La planta reemplaza al generador falso: el mazo sale de lo que realmente pasó.
 
 ### Fase 3 — Vida y profundidad
@@ -353,7 +397,7 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 
 ### 11.5 Planta en Fase 2 (v0.4, decisiones de Samuel)
 - **Bandas = conexiones dibujadas:** se arrastra de la salida de una máquina a la entrada de otra y la ruta se traza sola por la cuadrícula. La distancia cuenta como tiempo de tránsito y las bandas no se cruzan. (Reemplaza "banda celda por celda" de §3.1.)
-- **Ritmo:** el primer mes con la línea inicial tarda **~1.5 h** reales (no 3–4 h como decía §3.5); una planta optimizada baja a ~30 min.
+- **Ritmo:** el primer mes con la línea inicial tarda **~1.5 h** reales; una planta optimizada baja a ~30 min. *(Reemplazado en v0.7: ~10 min reales a ×3, ver §3.6.)*
 - **La operación no gasta $:** compras, nómina y demás solo generan cartas para el cierre. El $ entra por cierres aprobados y se gasta en la tienda.
 - **Solo PC:** se diseña para 1366×768; en el celular se puede abrir y ver, sin pulir el táctil.
 - **Loop del mes:** Tienda → Planta → (último pedido embarcado) → Cierre → Tienda. La planta espera quieta al cierre.

@@ -157,7 +157,7 @@ export function runSetSpeed(run: RunState, speed: Speed, now: number): { run: Ru
   return { run: monthDone(r.plant) ? startCierre(next) : next, report: r.report };
 }
 
-/** Al abrir el juego: el tiempo con la pestaña cerrada no cuenta (GDD §3.5, sin progreso offline). */
+/** Al abrir el juego: el tiempo con la pestaña cerrada no cuenta (GDD §3.6, sin progreso offline). */
 export function resumeRun(run: RunState, now: number): RunState {
   return { ...run, plant: resumePlant(run.plant, now) };
 }

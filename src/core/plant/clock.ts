@@ -1,4 +1,4 @@
-// Reloj de juego de la planta (GDD §3.5): día y hora del mes, y estimado de lo que falta para embarcar todo.
+// Reloj de juego de la planta (GDD §3.6): día y hora del mes, y estimado de lo que falta para embarcar todo.
 import { PLANT } from '../../data/balance';
 import { MACHINE_KINDS, MACHINES, type MachineKind } from '../../data/machines';
 import { staffedSet } from './crew';

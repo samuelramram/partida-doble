@@ -1,6 +1,6 @@
 # Plan — Fase 2: la planta mínima
 
-Objetivo (GDD §9): la planta corre sola en vivo (con la pestaña abierta; ver GDD §3.5), y **el mazo del cierre sale de lo que de verdad pasó en piso**. Reemplaza al generador falso de la Fase 1.
+Objetivo (GDD §9): la planta corre sola en vivo (con la pestaña abierta; ver GDD §3.6), y **el mazo del cierre sale de lo que de verdad pasó en piso**. Reemplaza al generador falso de la Fase 1.
 
 Prueba de éxito: dejas la planta corriendo mientras trabajas, regresas, ves que avanzó, y el cierre de ese mes trae las cartas de lo que produjiste (si mermaste mucho, se nota en el mazo).
 
@@ -56,7 +56,7 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 - ✅ Bloque 14: construir con el mouse. Clic selecciona máquina o banda (panel con estado, ciclo, merma, operador y bandas); arrastrar mueve, con sombra verde o roja; jalar el triángulo de salida hasta otra máquina conecta; "Guardar en bodega" regresa la máquina a "Por colocar" (bloqueado si es la única de su tipo); colocar desde bodega con sombra; Esc cancela.
 - ✅ Bloque 15: la tienda vende máquinas y contrata operadores; "Ver planta" desde la tienda y el cierre (ahí colocas lo comprado; la planta no corre fuera de su fase); al embarcar el último lote te quedas viendo la planta con "Ir al cierre"; resumen "Mientras no estabas…" al abrir o volver a la pestaña (desde 5 min fuera; con el pánico puesto espera a que lo quites); título `63 % · Partida Doble` / `🔴 1 · Partida Doble`; hoja "Producción" en el pánico, que se refresca sola.
 - ✅ Integración de main (PR #7): comodín de arranque, meta del mes 1 en 250, montos redondos, hermanas del folio, marca "cuadra" y pantalla de cobro. La planta ya genera montos redondos: pedidos, compras, merma y nómina van en múltiplos de 5 entre 5 y 30, y el IVA de 1 a 3; pagos y cobranzas llevan el total exacto de su compra o venta. Bot humano compartido en `scripts/bots.ts` (`SIM_BOT=humano npm run sim`); con planta: [79,73,69,81,78,59,82,83,47,89,91,65] % aprobados por mes. Dueño subido a ×6 (de ×4) porque con planta llegaba a 63–65 %: ahora 50 %.
-- ✅ Tiempo estilo tycoon (pedido de Samuel, GDD §3.5): reloj de juego de 30 días (1 tick = 8 min), Pausa/×1/×2/×3 guardada en la partida, avance por timestamps aunque la pestaña esté en segundo plano (huecos de más de 15 min se recortan), congelado al cerrar (se quitó el progreso offline), estimado de lo que falta en tiempo de juego y real, y barra de fases Tienda → Planta → Cierre para ir y volver entre modos. Guardado v4.
+- ✅ Tiempo estilo tycoon (pedido de Samuel, GDD §3.6): reloj de juego de 30 días (1 tick = 8 min), Pausa/×1/×2/×3 guardada en la partida, avance por timestamps aunque la pestaña esté en segundo plano (huecos de más de 15 min se recortan), congelado al cerrar (se quitó el progreso offline), estimado de lo que falta en tiempo de juego y real, y barra de fases Tienda → Planta → Cierre para ir y volver entre modos. Guardado v4.
 
 ## Llamadas del builder (corregibles, en `balance.ts`)
 - **Línea inicial** gratis: Almacén MP → Impresora → Suajadora → Pegadora → Embarque, ya conectada, con 3 operadores.

@@ -1,4 +1,4 @@
-// Simulación de la planta por tick (GDD §3.5). 1 tick = 1 s de planta corriendo. Pura y determinista:
+// Simulación de la planta por tick (GDD §3.6). 1 tick = 1 s de planta corriendo. Pura y determinista:
 // el mismo runtime + layout + contexto + ticks dan siempre lo mismo, en un tramo o en varios.
 import { PLANT } from '../../data/balance';
 import { MACHINES, type MachineKind } from '../../data/machines';

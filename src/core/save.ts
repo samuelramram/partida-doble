@@ -13,7 +13,7 @@ const CODE_PREFIX = 'PD1.';
 
 export interface SaveFile {
   saveVersion: number;
-  /** Timestamp (ms) del guardado. La planta no avanza con el juego cerrado (GDD §3.5). */
+  /** Timestamp (ms) del guardado. La planta no avanza con el juego cerrado (GDD §3.6). */
   savedAt: number;
   run: RunState;
   /** Si el guardado venía de una versión anterior y se migró: de cuál. */

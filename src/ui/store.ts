@@ -24,7 +24,7 @@ function randomSeed(): number {
 export function initStore(): RunState {
   const kv = storage();
   const opened = kv ? openSave(kv) : { file: null, notice: null };
-  // sin progreso offline (GDD §3.5): la planta sigue donde se congeló al cerrar la pestaña
+  // sin progreso offline (GDD §3.6): la planta sigue donde se congeló al cerrar la pestaña
   run = opened.file ? resumeRun(opened.file.run, Date.now()) : newRun(randomSeed());
   persist();
   // el aviso sale ya con la pantalla pintada, y dura más que un toast normal

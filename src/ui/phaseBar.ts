@@ -1,6 +1,6 @@
 // Barra de fases del mes, siempre arriba: Tienda → Planta (tycoon) → Cierre (roguelike).
 // Dice dónde estás, qué fase va, y te lleva de un modo al otro en los dos sentidos.
-// En la planta lleva el reloj de juego, la velocidad y el estimado de lo que falta (GDD §3.5).
+// En la planta lleva el reloj de juego, la velocidad y el estimado de lo que falta (GDD §3.6).
 import { estimateRemaining, formatClock, formatGameDuration, gameClock, plantMonthTicks } from '../core/plant/clock';
 import { formatDuration } from '../core/progress';
 import type { RunState } from '../core/run';

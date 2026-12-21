@@ -306,7 +306,7 @@ function setSpeed(speed: Speed): void {
   dispatch((r) => runSetSpeed(r, speed, Date.now()).run);
 }
 
-// Reloj de la planta (GDD §3.5): corre por timestamps mientras la pestaña esté abierta, aunque esté en segundo plano;
+// Reloj de la planta (GDD §3.6): corre por timestamps mientras la pestaña esté abierta, aunque esté en segundo plano;
 // al cerrarla se congela (al abrir, `resumeRun` descarta el tiempo cerrado).
 function tickPlant(): { report: AdvanceReport; before: RunState } | null {
   const before = getRun();

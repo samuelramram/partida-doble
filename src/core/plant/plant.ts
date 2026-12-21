@@ -1,5 +1,5 @@
 // La planta completa (GDD §3): layout, operadores, simulación, pedidos y lo que pasó en el mes.
-// Avanza con el reloj real mientras la pestaña está abierta, a la velocidad elegida; al cerrarla se congela (GDD §3.5).
+// Avanza con el reloj real mientras la pestaña está abierta, a la velocidad elegida; al cerrarla se congela (GDD §3.6).
 // Igual de determinista en un tramo o en varios.
 import { PLANT, type Speed } from '../../data/balance';
 import type { MachineKind } from '../../data/machines';
