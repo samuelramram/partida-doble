@@ -345,7 +345,15 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Al pasar de ejercicio** (Fase 1, sin planta): $ vuelve a $6, comodines, niveles de Capacitación, mazo base, arrastre y deuda se reinician. Tras una **clausura**, el siguiente ejercicio arranca con **$2 menos** (en Fase 2 será "embargan la máquina más cara").
 - Se guarda el **historial** de ejercicios (cómo terminó, mes alcanzado, meses aprobados, puntos) para la pantalla de estados financieros.
 
-### 11.5b Rebalanceo del cierre (v0.5, pedido de Samuel tras probar)
+### 11.5 Planta en Fase 2 (v0.4, decisiones de Samuel)
+- **Bandas = conexiones dibujadas:** se arrastra de la salida de una máquina a la entrada de otra y la ruta se traza sola por la cuadrícula. La distancia cuenta como tiempo de tránsito y las bandas no se cruzan. (Reemplaza "banda celda por celda" de §3.1.)
+- **Ritmo:** el primer mes con la línea inicial tarda **~1.5 h** reales (no 3–4 h como decía §3.5); una planta optimizada baja a ~30 min.
+- **La operación no gasta $:** compras, nómina y demás solo generan cartas para el cierre. El $ entra por cierres aprobados y se gasta en la tienda.
+- **Solo PC:** se diseña para 1366×768; en el celular se puede abrir y ver, sin pulir el táctil.
+- **Loop del mes:** Tienda → Planta → (último pedido embarcado) → Cierre → Tienda. La planta espera quieta al cierre.
+- Plan de trabajo: `docs/PLAN-fase2.md`.
+
+### 11.6 Rebalanceo del cierre (v0.5, pedido de Samuel tras probar)
 - **Robo con lados parejos:** al robar, ningún lado pasa del 60 % de la mano (en 8 cartas, de 3 a 5 cargos). Si la carta de arriba rompería el tope, se toma la primera del otro lado; la cuenta puente no cuenta para ningún lado. `handSideMax`.
 - **Barajado con sesgo de contrapartes:** cada transacción viaja junta en el mazo con probabilidad `partnerBias` (0.33). Así ~50 % de las transacciones quedan completas en 6 cartas seguidas (sin sesgo, ~23 %).
 - **Metas:** `targetBase` pasa de 300 a 320 y los jefes tienen su propio multiplicador de meta en `BALANCE.bossTargetMult` (SAT ×1.3, IMSS ×1.45, Auditor ×1.6, Dueño ×3). Las fichas base siguen siendo Σ cargos: con el robo nuevo el bot ya rebasaba el objetivo, y Σ cargos + Σ abonos (que es 2 × Σ cargos en una mano cuadrada) solo lo habría hecho más fácil.
@@ -354,7 +362,12 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Folios (pedido de Samuel):** cada carta de un movimiento lleva el folio de su transacción (C compra, V venta, N nómina, M merma, MT mantenimiento, CB cobranza, P pago; numerado por tipo en el orden del mes: C-01, V-03…). Las hermanas comparten el color de los bordes (el izquierdo sigue siendo el lado), sin repetir color dentro de la mano. Al pasar el mouse o el foco por una carta se resaltan sus hermanas.
 - **Arranque más suave (pedido de Samuel, quedó 281/320 sin comodines):** al iniciar cada ejercicio eliges 1 de 3 comodines comunes gratis (`starterPicks`); mientras no eliges, las demás ofertas de personal esperan. La meta del mes 1 baja a 250 (`firstMonthTarget`); del mes 2 en adelante la curva no cambia. El bot perfecto (revisa todas las combinaciones) aprueba casi todo, así que no sirve para afinar a una persona.
 - **Cierre menos de sumar (pedido de Samuel):** montos base en múltiplos de 5 entre 5 y 30 (`amountStep`); cartas de IVA de 1 a 3 (IVA = ⌈base × tasa ÷ 1.6⌉: al 16 % es ⌈base ÷ 10⌉, al 18 % sube un escalón antes). Mazo base y cartas de tienda también redondos (6→5, 12→10). Al elegir una carta entran sus hermanas del folio (se quitan una por una), y si la póliza descuadra se marcan con "cuadra" las cartas que la cierran solas o en pareja (no con el Auditor, que oculta montos).
-- **Bot humano (`SIM_BOT=humano npm run sim`):** juega solo folios completos, dos folios juntos, un folio con la cuenta puente o dos cartas sueltas iguales; descarta estorbos. Con él se afinaron los jefes: `bossTargetMult` SAT ×1.5, IMSS ×1.8, Auditor ×1.45, Dueño ×4. Aprobación con 400 ejercicios: meses normales 70–82 %, SAT 53 %, IMSS 54 %, Auditor 48 % (su regla pesa más que la meta: no sube de ~46 % ni bajándola a ×1.25), Dueño 54 %. Con el cobro nuevo (descartes e intereses) los jefes quedan en 50–58 %.
+- **Bot humano (`SIM_BOT=humano npm run sim`):** juega solo folios completos, dos folios juntos, un folio con la cuenta puente o dos cartas sueltas iguales; descarta estorbos. Con él se afinaron los jefes: `bossTargetMult` SAT ×1.5, IMSS ×1.8, Auditor ×1.45, Dueño ×4. Aprobación con 400 ejercicios: meses normales 70–82 %, SAT 53 %, IMSS 54 %, Auditor 48 % (su regla pesa más que la meta: no sube de ~46 % ni bajándola a ×1.25), Dueño 54 %. Con el cobro nuevo (descartes e intereses) los jefes quedan en 50–58 %. **Fase 2:** con la planta el mazo del mes 12 trae ~62 cartas y el Dueño subía a 63 %; con Dueño ×6 queda en 50 % (bot humano, 300 ejercicios con planta).
+
+### 11.7 Balance con el mazo real de la planta (v0.5, llamada del builder, bloque 12)
+- El almacén compra **20 lotes** a la vez con **1 de cartón por lote** (antes 10 y 2): mismos montos por carta, la mitad de compras y pagos. Así el mazo del mes 1 queda en ~42 cartas en lugar de ~55.
+- Con la línea inicial, el mes 1 tarda ~88 min y el 12 ~144 min (los pedidos crecen); ampliar la planta lo baja. Detalle en `docs/PLAN-fase2.md`.
+- **Cartas por aclarar (decisión de Samuel):** se quedan como están. Solo salen del mazo al jugarlas; que se acumulen (~20 en el mes 12 si nunca las juegas) es el castigo por dejar transacciones a medias.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

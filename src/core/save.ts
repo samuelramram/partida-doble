@@ -1,9 +1,10 @@
 // Guardado (GDD §8): JSON versionado, autoguardado con respaldo y código "Copiar/Pegar partida".
+import { newPlant } from './plant/plant';
 import type { Card } from './cards';
 import { assignFolios, withInferredKinds } from './folios';
 import type { RunState } from './run';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'partida-doble:save';
 export const BACKUP_KEY = 'partida-doble:save:prev';
 /** Aquí se aparta un guardado que no se pudo abrir (más nuevo o dañado), para que el autoguardado no lo pise. */
@@ -64,6 +65,12 @@ const MIGRATIONS: Record<number, Migration> = {
     }
     return { ...file, run };
   },
+  // v2 → v3 (Fase 2): llega la planta. Las partidas de la Fase 1 reciben la línea inicial.
+  2: (file) => {
+    const run = (file.run ?? {}) as Record<string, unknown>;
+    const seed = ((Number(run.seed) || 1) ^ 0x5f3759df) >>> 0 || 1;
+    return { ...file, run: { ...run, plant: newPlant(seed, Number(file.savedAt) || 0) } };
+  },
 };
 const CURRENT: SaveVersioning = { version: SAVE_VERSION, migrations: MIGRATIONS };
 
@@ -81,7 +88,10 @@ function looksLikeRun(run: unknown): run is RunState {
     typeof r.mes === 'number' &&
     typeof r.phase === 'string' &&
     !!r.wallet &&
-    typeof r.wallet === 'object'
+    typeof r.wallet === 'object' &&
+    !!r.plant &&
+    typeof r.plant === 'object' &&
+    Array.isArray((r.plant as Record<string, unknown>).orders)
   );
 }
 

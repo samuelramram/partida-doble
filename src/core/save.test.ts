@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaveShop, newRun, runPlay } from './run';
+import { leaveShop, newRun, runPlay, runUntilCierre, type RunState } from './run';
 import {
   BACKUP_KEY,
   SAVE_KEY,
@@ -15,6 +15,8 @@ import {
   type KeyValueStore,
 } from './save';
 
+const toCierre = (r: RunState) => runUntilCierre(leaveShop(r, 0));
+
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return {
@@ -25,7 +27,7 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   };
 }
 
-const midRun = () => leaveShop(newRun(2027));
+const midRun = () => toCierre(newRun(2027));
 
 describe('serialize / deserialize', () => {
   it('ida y vuelta sin pérdida, con versión y fecha', () => {
@@ -102,6 +104,40 @@ describe('Copiar / Pegar partida (código de texto)', () => {
     await expect(importCode('hola')).rejects.toThrow();
     await expect(importCode('PD1.@@@')).rejects.toThrow();
     await expect(importCode('PD1.AAAA')).rejects.toThrow();
+  });
+});
+
+describe('migraciones', () => {
+  it('va en la versión 3 (1 → 2 folios, 2 → 3 planta)', () => {
+    expect(SAVE_VERSION).toBe(3);
+  });
+
+  it('una partida de la Fase 1 (v1) carga con la línea inicial y sigue donde iba', () => {
+    const run = newRun(2027);
+    const { plant: _drop, ...v1run } = run;
+    const v1 = JSON.stringify({ saveVersion: 1, savedAt: 123_000, run: v1run });
+    const file = deserialize(v1);
+    expect(file.saveVersion).toBe(3);
+    expect(file.run.phase).toBe('tienda');
+    expect(file.run.wallet).toEqual(run.wallet);
+    expect(file.run.plant.layout.machines.map((m) => m.kind)).toEqual(['almacen', 'impresora', 'suajadora', 'pegadora', 'embarque']);
+    expect(file.run.plant.updatedAt).toBe(123_000);
+    expect(file.run.plant.orders).toEqual([]);
+  });
+
+  it('al abrir el juego, una partida v1 en el navegador se migra y avisa', () => {
+    const { plant: _drop, ...v1run } = newRun(2027);
+    const kv = memoryStore();
+    kv.data.set(SAVE_KEY, JSON.stringify({ saveVersion: 1, savedAt: 5, run: v1run }));
+    const r = openSave(kv);
+    expect(r.file?.migratedFrom).toBe(1);
+    expect(r.file?.run.plant).toBeDefined();
+    expect(r.notice).toMatch(/versión 1.*la 3/);
+  });
+
+  it('una v3 sin planta no pasa', () => {
+    const { plant: _drop, ...broken } = newRun(1);
+    expect(() => deserialize(JSON.stringify({ saveVersion: 3, savedAt: 0, run: broken }))).toThrow();
   });
 });
 
@@ -188,10 +224,6 @@ describe('migración v1 → v2: folios para partidas guardadas antes de los foli
     json.saveVersion = 1;
     return JSON.stringify(json);
   }
-
-  it('va en la versión 2', () => {
-    expect(SAVE_VERSION).toBe(2);
-  });
 
   it('el cierre recupera un folio por transacción y las cartas su tipo', () => {
     const before = midRun().closing!;

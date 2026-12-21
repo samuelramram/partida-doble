@@ -1,4 +1,5 @@
 // Todas las constantes de balance del juego viven aquí (GDD §8). Afinables.
+import type { MachineKind } from './machines';
 import type { TxKind } from './transactions';
 
 export const BALANCE = {
@@ -7,6 +8,8 @@ export const BALANCE = {
   amountMax: 40,
   /** Montos base redondos (pedido de Samuel: el cierre se sentía "muy de sumar"). */
   amountStep: 5,
+  /** Tope del monto base redondo (las cartas con IVA suman hasta 33). */
+  amountBaseMax: 30,
   /** Cartas de IVA de 1 a 3: IVA = ⌈base × tasa ÷ ivaCardDivisor⌉ (al 16 %: ⌈base ÷ 10⌉). */
   ivaCardMin: 1,
   ivaCardMax: 3,
@@ -50,7 +53,7 @@ export const BALANCE = {
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
   /** Meta de los meses de jefe = meta del mes × esto (afinado con el bot humano de `npm run sim`: jefes ~50 %). */
-  bossTargetMult: { sat: 1.5, imss: 1.8, auditor: 1.45, dueno: 4 },
+  bossTargetMult: { sat: 1.5, imss: 1.8, auditor: 1.45, dueno: 6 }, // Dueño ×6 con planta (más cartas en el mazo): ~50 % con el bot humano
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
@@ -111,3 +114,48 @@ export function monthTarget(mes: number, ejercicio = 1): number {
   const raw = base * BALANCE.targetEjercicioGrowth ** (ejercicio - 1);
   return Math.round(raw / 10) * 10;
 }
+
+/** Balance de la planta (GDD §3, §11.5). 1 tick = 1 segundo de planta corriendo. */
+export const PLANT = {
+  gridW: 16,
+  gridH: 10,
+  /** Tope del progreso offline (GDD §3.5): 16 h. */
+  offlineCapTicks: 16 * 3600,
+  /** "Mientras no estabas…" sale solo si estuviste fuera al menos esto (5 min de planta). */
+  awaySummaryMinTicks: 5 * 60,
+  startingOperators: 3,
+  operatorPrice: 4,
+  /** Segundos que tarda un lote en avanzar una celda de banda. */
+  beltTicksPerCell: 4,
+  /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
+  bufferSize: 4,
+  /** Lotes de cartón que compra el almacén cada vez que se queda sin nada. */
+  compraLotes: 20, // bloque 12: de 10 a 20 para que el mazo del mes quede en ~40 cartas (con 10 salían ~55)
+
+  // --- Pedidos (GDD §3.4): 1 lote = 1,000 cajas ---
+  lotesBase: 28, // carga del mes 1: ~1.5 h con la línea inicial
+  lotesPerMonth: 2,
+  lotesEjercicioGrowth: 1.1,
+  ordersPerMonth: [2, 4] as readonly [number, number],
+  orderLotesMin: 5,
+  orderLotesMax: 13,
+  /** Precio de venta sin IVA por lote, en miles; el pedido se redondea a múltiplos de 5 (5 a 30). */
+  precioPorLote: 2.5,
+
+  // --- Libro de la planta (GDD §4): cómo lo que pasó en piso se vuelve cartas ---
+  cartonPorLote: 1, // compra de 20 lotes = 20 + IVA (mismos montos que antes, la mitad de compras y pagos)
+  /** Lo que se pierde por lote mermado según en qué máquina se cayó (más adelante en la línea, más valor). */
+  mermaCosto: { almacen: 0, impresora: 2, suajadora: 3, pegadora: 4, embarque: 0 } as Readonly<Record<MachineKind, number>>,
+  sueldoOperador: 3, // por quincena
+  nominasPorMes: 2,
+  /** Ninguna transacción de la planta pasa de este monto base: si pasa, se parte en varias. */
+  txChunkMax: 30,
+  machines: {
+    // ciclo: segundos por lote · merma: probabilidad de perder el lote · precio en la tienda
+    almacen: { cycle: 30, merma: 0, price: 4 },
+    impresora: { cycle: 120, merma: 0.06, price: 8 },
+    suajadora: { cycle: 140, merma: 0.04, price: 7 },
+    pegadora: { cycle: 170, merma: 0.03, price: 7 },
+    embarque: { cycle: 20, merma: 0, price: 5 },
+  } as Readonly<Record<MachineKind, { cycle: number; merma: number; price: number }>>,
+} as const;

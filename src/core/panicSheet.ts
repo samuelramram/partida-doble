@@ -4,6 +4,9 @@ import type { RunState } from './run';
 import { ACCOUNTS } from '../data/accounts';
 import { BOSSES } from '../data/bosses';
 import { JOKERS } from '../data/jokers';
+import { MESES, MESES_CORTO } from '../data/months';
+import { MACHINES } from '../data/machines';
+import { machineStatus, STATE_TEXT } from './plant/view';
 
 export interface SheetCell {
   v: string | number;
@@ -17,16 +20,11 @@ export interface Sheet {
   rows: SheetCell[][];
 }
 
-const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const MES_LARGO = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
 const NA = '#N/D';
 
 /** Título de la pestaña: `Conciliación_dic.xlsx`, con `(n)` adelante si hay pendientes. */
 export function panicTitle(mes: number, pending = 0): string {
-  const base = `Conciliación_${MES_CORTO[mes - 1]}.xlsx`;
+  const base = `Conciliación_${MESES_CORTO[mes - 1]}.xlsx`;
   return pending > 0 ? `(${pending}) ${base}` : base;
 }
 
@@ -72,7 +70,7 @@ function resumen(run: RunState): Sheet {
   run.monthLog.forEach((m, i) => {
     const r = i + 2;
     rows.push([
-      c(MES_LARGO[m.mes - 1]),
+      c(MESES[m.mes - 1]),
       c(m.target),
       c(m.score),
       c(m.score - m.target, { f: `=C${r}-B${r}` }),
@@ -95,6 +93,43 @@ function personal(run: RunState): Sheet {
   return { name: 'Personal', rows };
 }
 
+function produccion(run: RunState): Sheet {
+  const { orders, layout } = run.plant;
+  const rows: SheetCell[][] = [header('Pedido', 'Cliente', 'Lotes', 'Embarcados', 'Faltan', 'Avance')];
+  if (!orders.length) rows.push([c('Sin pedidos este mes')]);
+  orders.forEach((o, i) => {
+    const r = i + 2;
+    rows.push([
+      c(o.id),
+      c(o.client),
+      c(o.lotes),
+      c(o.shipped),
+      c(o.lotes - o.shipped, { f: `=C${r}-D${r}` }),
+      c(`${Math.floor((o.shipped / o.lotes) * 100)} %`, { f: `=D${r}/C${r}` }),
+    ]);
+  });
+  if (orders.length) {
+    const last = orders.length + 1;
+    const sum = (k: 'lotes' | 'shipped') => orders.reduce((a, o) => a + o[k], 0);
+    rows.push([
+      c('Total', { bold: true }),
+      c(''),
+      c(sum('lotes'), { f: `=SUMA(C2:C${last})`, bold: true }),
+      c(sum('shipped'), { f: `=SUMA(D2:D${last})`, bold: true }),
+      c(sum('lotes') - sum('shipped'), { f: `=SUMA(E2:E${last})`, bold: true }),
+    ]);
+  }
+  rows.push([]);
+  rows.push(header('Máquina', 'Estado', 'Operador', 'Entrada', 'Salida'));
+  const machines = [...layout.machines].sort((a, b) => a.x - b.x || a.y - b.y);
+  for (const m of machines) {
+    const st = machineStatus(run.plant, m.uid);
+    const def = MACHINES[m.kind];
+    rows.push([c(def.name), c(STATE_TEXT[st.state]), c(def.needsOperator ? (st.operator ?? 'Vacante') : ''), c(st.in), c(st.out)]);
+  }
+  return { name: 'Producción', rows };
+}
+
 export function panicSheets(run: RunState): Sheet[] {
-  return [conciliacion(run), resumen(run), personal(run)];
+  return [conciliacion(run), produccion(run), resumen(run), personal(run)];
 }

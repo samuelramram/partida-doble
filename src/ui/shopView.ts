@@ -4,7 +4,8 @@ import { bossTarget } from '../core/bosses';
 import { bossForRun } from '../core/reforms';
 import type { RunState } from '../core/run';
 import { ACCOUNTS } from '../data/accounts';
-import { BALANCE, monthTarget } from '../data/balance';
+import { BALANCE, monthTarget, PLANT } from '../data/balance';
+import { MACHINES, MACHINE_KINDS } from '../data/machines';
 import { BOSSES } from '../data/bosses';
 import { JOKERS } from '../data/jokers';
 import { POLIZAS } from '../data/polizas';
@@ -96,6 +97,23 @@ export function shopView(run: RunState): string {
     )
     .join('');
 
+  const stock = run.plant.stock.length;
+  const libres = run.plant.operators.filter((o) => !o.machine).length;
+  const machineOffers = MACHINE_KINDS.map((k) => {
+    const st = PLANT.machines[k];
+    return `<li><span>${esc(MACHINES[k].name)} <small>${MACHINES[k].w}×${MACHINES[k].h}, ${st.cycle} s por lote</small></span>
+      <button type="button" class="btn chico" data-action="buy-machine" data-arg="${k}" ${can(st.price) ? '' : 'disabled'}>Comprar ${money(st.price)}</button></li>`;
+  }).join('');
+  const planta = `
+      <div class="bloque">
+        <h3>Planta</h3>
+        <ul class="lista">${machineOffers}</ul>
+        <p class="nota">Llegan a "Por colocar"; las acomodas en la nave.</p>
+        <ul class="lista"><li><span>Operador <small>${run.plant.operators.length} en nómina${libres ? `, ${libres} sin máquina` : ''}</small></span>
+          <button type="button" class="btn chico" data-action="hire-operator" ${can(PLANT.operatorPrice) ? '' : 'disabled'}>Contratar ${money(PLANT.operatorPrice)}</button></li></ul>
+        <button type="button" class="btn chico" data-action="plant-peek">Ver planta${stock ? ` (${stock} por colocar)` : ''}</button>
+      </div>`;
+
   const mine = w.jokers
     .map((j, i) => {
       const def = JOKERS[j.id];
@@ -145,6 +163,7 @@ export function shopView(run: RunState): string {
         <h3>Depuración de cuentas, ${money(BALANCE.depuracionPrice)}</h3>
         <ul class="lista scroll">${depurables}</ul>
       </div>
+      ${planta}
     </section>
     <section class="comodines mios" aria-label="Tus comodines (se aplican de izquierda a derecha)">${mine}</section>
     <footer class="pie">
@@ -153,6 +172,6 @@ export function shopView(run: RunState): string {
       <span class="siguiente">Meta de ${MESES[run.mes - 1]}: <b>${target}</b>${
         boss ? `. Jefe: <b title="${esc(BOSSES[boss].text)}">${esc(BOSSES[boss].name)}</b>` : ''
       }</span>
-      <button type="button" class="btn primario" data-action="leave-shop">Ir al cierre de ${MESES[run.mes - 1]}</button>
+      <button type="button" class="btn primario" data-action="leave-shop">Arrancar producción de ${MESES[run.mes - 1]}</button>
     </footer>`;
 }

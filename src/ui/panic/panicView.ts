@@ -1,10 +1,11 @@
 // Modo pánico (GDD §7.3): F9 o Esc dos veces cambia al instante a una hoja de cálculo con datos reales.
 import { panicSheets, panicTitle, type Sheet, type SheetCell } from '../../core/panicSheet';
 import { esc } from '../html';
+import { pendingCount, tabTitle } from '../../core/progress';
+import type { RunState } from '../../core/run';
 import { getRun } from '../store';
 import './panic.css';
 
-const GAME_TITLE = 'Partida Doble';
 const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const MIN_ROWS = 40;
 const DOUBLE_ESC_MS = 450;
@@ -20,6 +21,7 @@ let tab = 0;
 let sel = { r: 0, c: 0 };
 let lastEsc = 0;
 let root: HTMLDivElement | null = null;
+const leaveListeners: Array<() => void> = [];
 
 export function isPanic(): boolean {
   return on;
@@ -120,7 +122,7 @@ function enter(): void {
   render();
   root.hidden = false;
   document.body.classList.add('en-panico');
-  document.title = panicTitle(run.mes);
+  document.title = panicTitle(run.mes, pendingCount(run));
   setFavicon(ICON_SHEET);
   on = true;
 }
@@ -128,9 +130,34 @@ function enter(): void {
 function leave(): void {
   if (root) root.hidden = true;
   document.body.classList.remove('en-panico');
-  document.title = GAME_TITLE;
+  document.title = tabTitle(getRun());
   setFavicon(ICON_GAME);
   on = false;
+  for (const fn of leaveListeners) fn();
+}
+
+/** Para avisos que no deben salir con el jefe viendo: se disparan al salir del pánico. */
+export function onPanicLeave(fn: () => void): void {
+  leaveListeners.push(fn);
+}
+
+/** Título de la pestaña y, si está el pánico puesto, la hoja con datos frescos (la planta sigue corriendo). */
+export function refreshTitleAndPanic(run: RunState): void {
+  if (!on) {
+    document.title = tabTitle(run);
+    return;
+  }
+  document.title = panicTitle(run.mes, pendingCount(run));
+  sheets = panicSheets(run);
+  tab = Math.min(tab, sheets.length - 1);
+  const hoja = root?.querySelector<HTMLElement>('.xl-hoja');
+  const [top, left] = [hoja?.scrollTop ?? 0, hoja?.scrollLeft ?? 0];
+  render();
+  const nueva = root?.querySelector<HTMLElement>('.xl-hoja');
+  if (nueva) {
+    nueva.scrollTop = top;
+    nueva.scrollLeft = left;
+  }
 }
 
 export function togglePanic(): void {

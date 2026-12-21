@@ -201,6 +201,7 @@ ${
           : ''
       }
       <div class="spacer"></div>
+      <button type="button" class="btn chico" data-action="plant-peek" title="Ver la planta (no corre durante el cierre)">Ver planta</button>
       <div class="ayuda">Teclas: 1 a 8 seleccionan, Enter juega, D descarta, Esc limpia, ? ayuda</div>
       <button type="button" class="btn chico ayuda-btn" data-action="help-polizas" title="Tipos de póliza" aria-label="Tipos de póliza">?</button>
     </section>`

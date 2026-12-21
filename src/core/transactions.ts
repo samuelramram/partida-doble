@@ -41,6 +41,12 @@ export function buildTransaction(
   return { id, kind, cards, ...(opts.linkTx ? { linkTx: opts.linkTx } : {}) };
 }
 
+/** Monto redondo: al múltiplo de `amountStep` más cercano, entre `amountStep` y `amountBaseMax` (5 a 30). */
+export function roundAmount(n: number): number {
+  const step = BALANCE.amountStep;
+  return Math.min(BALANCE.amountBaseMax, Math.max(step, Math.round(n / step) * step));
+}
+
 export function randomTransaction(rng: Rng, kind: TxKind, id: string, opts: { ivaRate?: number } = {}): Transaction {
   const [min, max] = TX_TEMPLATES[kind].baseRange;
   const step = BALANCE.amountStep;

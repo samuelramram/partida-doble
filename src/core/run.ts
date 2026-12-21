@@ -1,18 +1,23 @@
 // El ejercicio fiscal (run) y su encadenamiento (GDD §2, §6). Máquina de estados pura y serializable:
-// tienda → cierre → (fin de mes) → tienda | clausura | finEjercicio → nextEjercicio → tienda …
-import { BALANCE, monthTarget } from '../data/balance';
+// tienda → planta (pedidos) → cierre → (fin de mes) → tienda | clausura | finEjercicio → nextEjercicio → tienda …
+// La planta (GDD §3) persiste entre meses y ejercicios; el mazo del cierre sale de lo que pasó en ella.
+import { BALANCE, monthTarget, PLANT } from '../data/balance';
 import { initialBaseDeck } from '../data/baseDeck';
 import { BOSSES, type BossId } from '../data/bosses';
+import type { MachineKind } from '../data/machines';
 import type { ReformId } from '../data/reforms';
 import { bossTarget } from './bosses';
 import { discard, playHand, startClosing, type ClosingState } from './closing';
-import { generateFakeMonth, monthCards } from './fakeMonth';
+import { monthCards } from './fakeMonth';
+import { advanceByTime, closePlantMonth, monthDone, newPlant, startPlantMonth, type AdvanceReport, type Plant } from './plant/plant';
+import { hireOperator } from './plant/crew';
+import { embargoTarget, removePlantMachine } from './plant/edit';
 import { closeMonth } from './monthEnd';
 import { bossForRun, reformBonuses, reformIvaRate, rollReforms } from './reforms';
 import { Rng } from './rng';
 import { openShop, type ShopResult, type ShopState, type Wallet } from './shop';
 
-export type RunPhase = 'tienda' | 'cierre' | 'clausura' | 'finEjercicio';
+export type RunPhase = 'tienda' | 'planta' | 'cierre' | 'clausura' | 'finEjercicio';
 
 export interface MonthLogEntry {
   mes: number;
@@ -54,6 +59,8 @@ export interface RunState {
   lastMonth: LastMonth | null;
   monthLog: MonthLogEntry[];
   history: EjercicioRecord[];
+  /** La planta: persiste entre meses y ejercicios. */
+  plant: Plant;
   rngState: number;
 }
 
@@ -69,11 +76,12 @@ function freshWallet(money: number, nextUid = 1): Wallet {
   return { money, jokers: [], polizaLevels: {}, baseDeck: initialBaseDeck(), carry: [], nextUid };
 }
 
-export function newRun(seed: number): RunState {
+export function newRun(seed: number, now = 0): RunState {
   const rng = new Rng(seed);
   const reforms = rollReforms(rng);
   const wallet = freshWallet(BALANCE.startingMoney);
   const shop = openShop(rng.int(1, MAX_SEED), wallet, { bossBeaten: false, starter: true });
+  const plant = newPlant(rng.int(1, MAX_SEED), now);
   return {
     seed,
     ejercicio: 1,
@@ -87,6 +95,7 @@ export function newRun(seed: number): RunState {
     lastMonth: null,
     monthLog: [],
     history: [],
+    plant,
     rngState: rng.state,
   };
 }
@@ -103,17 +112,80 @@ export function runShop(run: RunState, action: (shop: ShopState, wallet: Wallet)
   return { ...run, shop, wallet };
 }
 
-/** Sale de la tienda y arranca el cierre del mes. */
-export function leaveShop(run: RunState): RunState {
+/** Sale de la tienda: llegan los pedidos del mes y la planta arranca. */
+export function leaveShop(run: RunState, now: number): RunState {
   expectPhase(run, 'tienda');
   const rng = rngFrom(run.rngState);
+  const plant = startPlantMonth({ ...run.plant, updatedAt: now }, rng, { ejercicio: run.ejercicio, mes: run.mes });
+  return { ...run, phase: 'planta', shop: null, plant, rngState: rng.state };
+}
+
+const NO_ADVANCE: AdvanceReport = { ticks: 0, lotes: 0, compras: 0, mermas: 0, completed: [] };
+
+/**
+ * Avanza la planta con el reloj real (en vivo u offline, tope 16 h). Al embarcar el último pedido arranca el cierre.
+ * Fuera de la fase planta no hay pedidos: solo se mueve el reloj para que no se acumule tiempo regalado.
+ */
+export function advanceRun(run: RunState, now: number): { run: RunState; report: AdvanceReport } {
+  if (run.phase !== 'planta') {
+    if (now <= run.plant.updatedAt) return { run, report: NO_ADVANCE };
+    return { run: { ...run, plant: { ...run.plant, updatedAt: now } }, report: NO_ADVANCE };
+  }
+  const r = advanceByTime(run.plant, now);
+  const next = { ...run, plant: r.plant };
+  return { run: monthDone(r.plant) ? startCierre(next) : next, report: r.report };
+}
+
+/** Para pruebas y el bot de balance: deja correr la planta hasta que arranque el cierre. */
+export function runUntilCierre(run: RunState): RunState {
+  let r = run;
+  for (let guard = 0; r.phase === 'planta' && guard < 10; guard++) {
+    r = advanceRun(r, r.plant.updatedAt + PLANT.offlineCapTicks * 1000).run;
+  }
+  if (r.phase !== 'cierre') throw new Error('La planta no terminó los pedidos del mes');
+  return r;
+}
+
+/** Tienda: compra una máquina; queda en el almacén de máquinas para colocarla en la nave. */
+export function runBuyMachine(run: RunState, kind: MachineKind): RunState {
+  expectPhase(run, 'tienda');
+  const price = PLANT.machines[kind].price;
+  if (run.wallet.money < price) throw new Error('No te alcanza');
+  return {
+    ...run,
+    wallet: { ...run.wallet, money: run.wallet.money - price },
+    plant: { ...run.plant, stock: [...run.plant.stock, kind] },
+  };
+}
+
+/** Tienda: contrata un operador (llega sin máquina asignada; cobra nómina desde el siguiente cierre). */
+export function runHireOperator(run: RunState): RunState {
+  expectPhase(run, 'tienda');
+  if (run.wallet.money < PLANT.operatorPrice) throw new Error('No te alcanza');
+  return {
+    ...run,
+    wallet: { ...run.wallet, money: run.wallet.money - PLANT.operatorPrice },
+    plant: { ...run.plant, operators: hireOperator(run.plant.operators) },
+  };
+}
+
+/** Aplica un cambio a la planta (mover, conectar, asignar…). Se vale en cualquier fase. */
+export function runPlant(run: RunState, edit: (plant: Plant) => Plant): RunState {
+  return { ...run, plant: edit(run.plant) };
+}
+
+/** Los pedidos están completos: lo que pasó en la planta se vuelve el mazo del cierre. */
+function startCierre(run: RunState): RunState {
+  const rng = rngFrom(run.rngState);
   const boss = bossForRun(run.mes, run.reforms);
-  const txs = generateFakeMonth(rng, { ejercicio: run.ejercicio, mes: run.mes }, boss ? BOSSES[boss].extraTx : {}, {
-    ivaRate: reformIvaRate(run.reforms),
-  });
+  const { plant, transactions } = closePlantMonth(
+    run.plant,
+    { ejercicio: run.ejercicio, mes: run.mes },
+    { ivaRate: reformIvaRate(run.reforms), extra: boss ? BOSSES[boss].extraTx : {} },
+  );
   const w = run.wallet;
   const closing = startClosing({
-    cards: [...monthCards(txs), ...w.baseDeck, ...w.carry],
+    cards: [...monthCards(transactions), ...w.baseDeck, ...w.carry],
     target: bossTarget(monthTarget(run.mes, run.ejercicio), boss),
     rngState: rng.int(1, MAX_SEED),
     idPrefix: `e${run.ejercicio}m${run.mes}`,
@@ -126,7 +198,7 @@ export function leaveShop(run: RunState): RunState {
   return {
     ...run,
     phase: 'cierre',
-    shop: null,
+    plant,
     closing,
     wallet: { ...w, carry: [] },
     rngState: rng.state,
@@ -186,8 +258,8 @@ export function endMonth(run: RunState): RunState {
 }
 
 /**
- * Siguiente ejercicio (GDD §6.2): se reinician comodines, niveles, mazo base, deuda y $.
- * Tras una clausura se arranca con capital reducido (§6.5).
+ * Siguiente ejercicio (GDD §6.2): se reinician comodines, niveles, mazo base, deuda y $; la planta se queda.
+ * Tras una clausura (§6.5) embargan la máquina más cara que tenga repuesto; si ninguna tiene, se arranca con $ de menos.
  */
 export function nextEjercicio(run: RunState): RunState {
   if (run.phase !== 'clausura' && run.phase !== 'finEjercicio') {
@@ -195,7 +267,13 @@ export function nextEjercicio(run: RunState): RunState {
   }
   const rng = rngFrom(run.rngState);
   const reforms = rollReforms(rng);
-  const penalty = run.phase === 'clausura' ? BALANCE.clausuraStartPenalty : 0;
+  let plant = run.plant;
+  let penalty = 0;
+  if (run.phase === 'clausura') {
+    const target = embargoTarget(plant);
+    if (target) plant = removePlantMachine(plant, target.uid);
+    else penalty = BALANCE.clausuraStartPenalty;
+  }
   const wallet = freshWallet(BALANCE.startingMoney - penalty, run.wallet.nextUid);
   const shop = openShop(rng.int(1, MAX_SEED), wallet, { bossBeaten: false, starter: true });
   return {
@@ -210,6 +288,7 @@ export function nextEjercicio(run: RunState): RunState {
     shop,
     lastMonth: null,
     monthLog: [],
+    plant,
     rngState: rng.state,
   };
 }

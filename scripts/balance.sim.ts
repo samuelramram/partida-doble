@@ -9,14 +9,14 @@ import { JOKERS, type JokerId } from '../src/data/jokers';
 import type { PolizaId } from '../src/data/polizas';
 import { bossTarget, checkBossRule } from '../src/core/bosses';
 import type { Card } from '../src/core/cards';
-import { discard, playHand, previewHand, startClosing, type ClosingState } from '../src/core/closing';
-import { isPuente } from '../src/core/cards';
+import { discard, playHand, startClosing } from '../src/core/closing';
 import { generateFakeMonth, monthCards } from '../src/core/fakeMonth';
 import { evaluateHand } from '../src/core/hand';
 import { closeMonth } from '../src/core/monthEnd';
 import { Rng } from '../src/core/rng';
 import { scoreHand } from '../src/core/scoring';
 import { buyCapacitacion, buyJoker, claimBossReward, claimStarter, openShop, type Wallet } from '../src/core/shop';
+import { humanTurn } from './bots';
 
 const RUNS = Number(process.env.SIM_RUNS ?? 200);
 /** SIM_BOT=humano: juega folios completos (o un par de folios, o un folio con la puente), descarta estorbos, no busca combinaciones raras. */
@@ -64,62 +64,13 @@ function shopping(rng: Rng, w: Wallet, bossBeaten: boolean, usage: Record<string
   return w;
 }
 
-/** Lo que vería una persona: folios completos, dos folios juntos, un folio con la puente, o dos cartas sueltas iguales. */
-function humanCandidates(s: ClosingState): string[][] {
-  const groups = new Map<string, Card[]>();
-  const loose: Card[] = [];
-  for (const c of s.hand) {
-    if (c.txId) groups.set(c.txId, [...(groups.get(c.txId) ?? []), c]);
-    else if (!isPuente(c)) loose.push(c);
-  }
-  const folios = [...groups.values()];
-  const puente = s.hand.find(isPuente);
-  const out: Card[][] = [];
-  folios.forEach((g, i) => {
-    out.push(g);
-    if (puente) out.push([...g, puente]);
-    for (const h of folios.slice(i + 1)) out.push([...g, ...h]);
-  });
-  for (let i = 0; i < loose.length; i++) {
-    for (let j = i + 1; j < loose.length; j++) {
-      const [a, b] = [loose[i], loose[j]];
-      if (a.side !== b.side && a.amount === b.amount) out.push([a, b]);
-    }
-  }
-  return out.filter((h) => h.length >= BALANCE.playMin && h.length <= BALANCE.playMax).map((h) => h.map((c) => c.id));
-}
-
-/** Turno del bot humano: la mejor jugada que vería, o descartar lo que estorba, o jugar lo que sea. */
-function humanTurn(s: ClosingState): { play: string[] } | { discard: string[] } {
-  let best: string[] | null = null;
-  let bp = -1;
-  for (const ids of humanCandidates(s)) {
-    const pv = previewHand(s, ids);
-    if (!pv.eval.ok || !pv.eval.balanced || pv.annulled) continue;
-    if (pv.score.points > bp) {
-      bp = pv.score.points;
-      best = ids;
-    }
-  }
-  if (best) return { play: best };
-  if (s.discardsLeft > 0) {
-    const counts = new Map<string, number>();
-    for (const c of s.hand) if (c.txId) counts.set(c.txId, (counts.get(c.txId) ?? 0) + 1);
-    const junk = s.hand
-      .filter((c) => !isPuente(c) && (!c.txId || counts.get(c.txId) === 1))
-      .slice(0, BALANCE.discardMax)
-      .map((c) => c.id);
-    if (junk.length) return { discard: junk };
-  }
-  const any = s.hand.filter((c) => !isPuente(c)).slice(0, 2).map((c) => c.id);
-  return { play: any.length >= 2 ? any : s.hand.slice(0, 2).map((c) => c.id) };
-}
-
 it('simulación de un ejercicio', () => {
   const approved = Array(13).fill(0);
   const alive = Array(13).fill(0);
   const ratio: number[][] = Array.from({ length: 13 }, () => []);
   const handRatio: number[][] = Array.from({ length: 13 }, () => []);
+  const aclarar: number[][] = Array.from({ length: 13 }, () => []);
+  const deckN: number[][] = Array.from({ length: 13 }, () => []);
 
   for (let seed = 0; seed < RUNS; seed++) {
     const rng = new Rng(seed * 977 + 13);
@@ -140,7 +91,8 @@ it('simulación de un ejercicio', () => {
         cards, target, rngState: rng.int(1, 1e9), idPrefix: `m${mes}`,
         jokers: w.jokers, money: w.money, polizaLevels: w.polizaLevels, boss,
       });
-      void 0;
+      aclarar[mes].push(cards.filter((c) => c.origin === 'aclarar').length);
+      deckN[mes].push(cards.length);
       while (s.status === 'jugando' && HUMANO) {
         const t = humanTurn(s);
         if ('discard' in t) {
@@ -198,7 +150,7 @@ it('simulación de un ejercicio', () => {
       `mes ${String(m).padStart(2)} meta ${String(bossTarget(monthTarget(m), boss)).padStart(5)}` +
         ` ${(boss ?? '').padEnd(7)} vivos ${String(alive[m]).padStart(3)}` +
         ` aprobados ${String(approved[m]).padStart(3)} (${Math.round((100 * approved[m]) / Math.max(1, alive[m]))} % de los vivos)` +
-        ` mes/meta ${med(ratio[m])} mano/meta ${med(handRatio[m])}`,
+        ` mes/meta ${med(ratio[m])} mano/meta ${med(handRatio[m])} cartas ${med(deckN[m])} aclarar ${med(aclarar[m])}`,
     );
   }
 }, 600000);

@@ -4,13 +4,11 @@ import type { RunState } from '../core/run';
 import { BALANCE } from '../data/balance';
 import { BOSSES } from '../data/bosses';
 import { JOKERS } from '../data/jokers';
+import { MESES } from '../data/months';
 import { REFORMS } from '../data/reforms';
 import { esc, money } from './html';
 
-export const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
+export { MESES };
 
 /** El ejercicio 1 es 2027 (GDD §6.1). */
 export function anio(ejercicio: number): number {
@@ -21,7 +19,7 @@ export function topbar(run: RunState): string {
   const boss = run.closing?.boss ? BOSSES[run.closing.boss] : null;
   return `
     <header class="topbar">
-      <span class="periodo">${run.phase === 'tienda' ? 'Tienda, rumbo a' : 'Cierre de'} ${MESES[run.mes - 1]} ${anio(run.ejercicio)}</span>
+      <span class="periodo">${run.phase === 'tienda' ? 'Tienda, rumbo a' : run.phase === 'planta' ? 'Producción de' : 'Cierre de'} ${MESES[run.mes - 1]} ${anio(run.ejercicio)}</span>
       <span class="dato">Mes <b>${run.mes}</b> de 12</span>
       ${boss ? `<span class="jefe" title="${esc(boss.text)}">${esc(boss.name)}</span>` : ''}
       <span class="spacer"></span>

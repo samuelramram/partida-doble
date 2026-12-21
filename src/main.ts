@@ -1,5 +1,24 @@
 import './ui/styles.css';
-import { endMonth, leaveShop, nextEjercicio, runDiscard, runPlay, runShop, type RunState } from './core/run';
+import {
+  advanceRun,
+  endMonth,
+  leaveShop,
+  nextEjercicio,
+  runBuyMachine,
+  runDiscard,
+  runHireOperator,
+  runPlant,
+  runPlay,
+  runShop,
+  type RunPhase,
+  type RunState,
+} from './core/run';
+import { awaySummary, mergeReports } from './core/progress';
+import type { AdvanceReport } from './core/plant/plant';
+import type { MachineKind } from './data/machines';
+import { MESES } from './data/months';
+import { openDialog } from './ui/dialog';
+import { esc } from './ui/html';
 import {
   buyCapacitacion,
   buyCard,
@@ -16,21 +35,78 @@ import type { JokerId } from './data/jokers';
 import type { PolizaId } from './data/polizas';
 import { closingView, pruneSelection, selection } from './ui/closingView';
 import { endView } from './ui/endView';
-import { initFavicon, installPanicKeys } from './ui/panic/panicView';
+import { initFavicon, installPanicKeys, isPanic, onPanicLeave, refreshTitleAndPanic } from './ui/panic/panicView';
 import { handlePartidaAction } from './ui/partidaMenu';
 import { openPolizaHelp } from './ui/polizaHelp';
 import { polizaShape } from './core/scoring';
+import { PlantScene } from './ui/plant/plantCanvas';
+import { plantPanel, plantView } from './ui/plant/plantView';
+import { cancelEditing, editor, installPlantEditor, pruneEditor, selectPlant, startPlacing } from './ui/plant/plantEditor';
+import { assignPlant, disconnectPlant, storePlantMachine } from './core/plant/edit';
 import { siblingIds } from './core/assist';
 import { BALANCE } from './data/balance';
 import { shopView } from './ui/shopView';
 import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
-import { dispatch, getRun, initStore, onChange } from './ui/store';
+import { dispatch, getRun, initStore, notify, onChange } from './ui/store';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
+let scene: PlantScene | null = null;
+/** Botón de regreso con el que se montó la vista de planta (null en la fase planta). */
+let mountedBack: string | null | undefined;
+/** Viendo la planta desde la tienda o el cierre (no se guarda: es solo de la pantalla). */
+let peek = false;
+let lastPhase: RunPhase | null = null;
+
+function showsPlant(run: RunState): boolean {
+  return run.phase === 'planta' || (peek && (run.phase === 'tienda' || run.phase === 'cierre'));
+}
+
+function backLabel(run: RunState): string | null {
+  if (run.phase === 'planta') return null;
+  return run.phase === 'tienda' ? '← Volver a la tienda' : `Ir al cierre de ${MESES[run.mes - 1]}`;
+}
+
+/** La planta: el canvas se monta una vez y luego solo se le pasa el estado nuevo (y se repinta el panel). */
+function renderPlant(run: RunState): void {
+  const panel = app.querySelector<HTMLElement>('#planta-panel');
+  const back = backLabel(run);
+  pruneEditor(run);
+  if (scene?.alive && panel && back === mountedBack) {
+    scene.setPlant(run.plant);
+    // no repintar el panel mientras eliges operador (se cerraría el menú desplegable)
+    if (!panel.contains(document.activeElement) || !(document.activeElement instanceof HTMLSelectElement)) {
+      panel.innerHTML = plantPanel(run, editor.selection, editor.placing);
+    }
+    return;
+  }
+  scene?.destroy();
+  app.innerHTML = plantView(run, back);
+  mountedBack = back;
+  const canvas = app.querySelector<HTMLCanvasElement>('#nave')!;
+  scene = new PlantScene(canvas, run.plant);
+  scene.overlay = editor;
+  installPlantEditor(canvas, () => render(getRun()));
+  app.querySelector<HTMLElement>('#planta-panel')!.innerHTML = plantPanel(run, editor.selection, editor.placing);
+}
+
 function render(run: RunState): void {
   pruneSelection(run.closing);
+  if (run.phase !== lastPhase) {
+    // si la planta termina con la pantalla abierta, te quedas viéndola y tú decides cuándo ir al cierre
+    peek = lastPhase === 'planta' && run.phase === 'cierre';
+    lastPhase = run.phase;
+  }
+  refreshTitleAndPanic(run);
+  if (!showsPlant(run) && scene) {
+    scene.destroy();
+    scene = null;
+  }
+  if (showsPlant(run)) {
+    renderPlant(run);
+    return;
+  }
   switch (run.phase) {
     case 'cierre':
       app.innerHTML = closingView(run);
@@ -96,6 +172,33 @@ app.addEventListener('click', (e) => {
   const arg = el?.dataset.arg ?? '';
   if (handlePartidaAction(action)) return;
   switch (action) {
+    case 'plant-peek':
+      peek = true;
+      return render(getRun());
+    case 'plant-back':
+      peek = false;
+      cancelEditing();
+      return render(getRun());
+    case 'buy-machine':
+      dispatch((r) => runBuyMachine(r, arg as MachineKind));
+      return;
+    case 'hire-operator':
+      dispatch(runHireOperator);
+      return;
+    case 'plant-deselect':
+      return selectPlant(null);
+    case 'plant-cancel':
+      return cancelEditing();
+    case 'plant-place':
+      return startPlacing(Number(arg));
+    case 'plant-store':
+      if (dispatch((r) => runPlant(r, (p) => storePlantMachine(p, arg)))) {
+        notify('Máquina guardada en bodega. La puedes volver a colocar desde "Por colocar".');
+      }
+      return;
+    case 'plant-unbelt':
+      dispatch((r) => runPlant(r, (p) => disconnectPlant(p, arg)));
+      return;
     case 'help-polizas':
       return showHelp();
     case 'buy-joker':
@@ -129,7 +232,7 @@ app.addEventListener('click', (e) => {
       dispatch(endMonth);
       return;
     case 'leave-shop':
-      dispatch(leaveShop);
+      dispatch((r) => leaveShop(r, Date.now()));
       return;
     case 'next-ejercicio':
       dispatch(nextEjercicio);
@@ -137,8 +240,28 @@ app.addEventListener('click', (e) => {
   }
 });
 
+app.addEventListener('change', (e) => {
+  const sel = (e.target as HTMLElement).closest<HTMLSelectElement>('select[data-plant-op]');
+  if (!sel) return;
+  const machine = sel.dataset.plantOp!;
+  const opId = sel.value;
+  dispatch((r) =>
+    runPlant(r, (p) => {
+      if (opId) return assignPlant(p, opId, machine);
+      const current = p.operators.find((o) => o.machine === machine);
+      return current ? assignPlant(p, current.id, null) : p;
+    }),
+  );
+  sel.blur();
+  render(getRun());
+});
+
 document.addEventListener('keydown', (e) => {
   const run = getRun();
+  if (showsPlant(run)) {
+    if (e.key === 'Escape') cancelEditing();
+    return;
+  }
   if (run.phase !== 'cierre' || !run.closing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[1-8]$/.test(e.key)) {
     const card = run.closing.hand[Number(e.key) - 1];
@@ -161,3 +284,82 @@ initFavicon();
 onChange(render);
 installVersionBadge();
 render(initStore());
+
+// Reloj de la planta: avanza en vivo y, al abrir, se pone al corriente con el tiempo offline.
+function tickPlant(): { report: AdvanceReport; before: RunState } | null {
+  const before = getRun();
+  if (before.phase !== 'planta') return null;
+  let report: AdvanceReport | null = null;
+  dispatch((r) => {
+    const x = advanceRun(r, Date.now());
+    report = x.report;
+    return x.run;
+  });
+  if (!report) return null;
+  if (getRun().phase === 'cierre' && !document.hidden && !away) {
+    notify('¡Pedidos completos! Cuando quieras, ve al cierre.', 5000);
+  }
+  return { report, before };
+}
+
+/** Lo que pasó mientras la pestaña estuvo oculta (o el juego cerrado), para el resumen al volver. */
+let away: { report: AdvanceReport; before: RunState } | null = null;
+let pendingSummary: { report: AdvanceReport; before: RunState } | null = null;
+
+function showAwaySummary(a: { report: AdvanceReport; before: RunState }): void {
+  if (isPanic()) {
+    pendingSummary = a;
+    return;
+  }
+  const run = getRun();
+  const s = awaySummary(a.report, a.before, run);
+  if (!s) return;
+  const d = openDialog(
+    `<h2>${esc(s.title)}</h2>
+     <ul class="lista-resumen">${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+     <div class="botones">
+       ${run.phase === 'cierre' ? `<button type="button" class="btn primario" data-away="cierre">Ir al cierre de ${MESES[run.mes - 1]}</button>` : ''}
+       <button type="button" class="btn ${run.phase === 'cierre' ? '' : 'primario'}" data-away="ok">Va</button>
+     </div>`,
+    'mientras',
+  );
+  d.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-away]');
+    if (!b) return;
+    if (b.dataset.away === 'cierre') {
+      peek = false;
+      render(getRun());
+    }
+    d.close();
+  });
+}
+
+onPanicLeave(() => {
+  if (!pendingSummary) return;
+  const a = pendingSummary;
+  pendingSummary = null;
+  showAwaySummary(a);
+});
+
+function tickWhileAway(): void {
+  const t = tickPlant();
+  if (t && away) away = { before: away.before, report: mergeReports(away.report, t.report) };
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    away = { before: getRun(), report: { ticks: 0, lotes: 0, compras: 0, mermas: 0, completed: [] } };
+    return;
+  }
+  tickWhileAway();
+  const a = away;
+  away = null;
+  if (a) showAwaySummary(a);
+});
+
+{
+  // al abrir: ponerse al corriente con el tiempo offline y contar qué pasó
+  const first = tickPlant();
+  if (first) showAwaySummary(first);
+}
+window.setInterval(tickWhileAway, 1000);

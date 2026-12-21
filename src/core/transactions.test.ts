@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../data/balance';
 import { TX_KINDS, TX_TEMPLATES } from '../data/transactions';
 import { Rng } from './rng';
-import { buildTransaction, ivaOf, randomTransaction, sumSide } from './transactions';
+import { buildTransaction, ivaOf, randomTransaction, roundAmount, sumSide } from './transactions';
 
 describe('IVA', () => {
   it('las cartas de IVA van de 1 a 3 (pedido de Samuel)', () => {
@@ -62,6 +62,9 @@ describe('toda transacción cuadra sola', () => {
 });
 
 describe('montos redondos (pedido de Samuel)', () => {
+  it('roundAmount: al múltiplo de 5 más cercano, entre 5 y 30', () => {
+    expect([1, 2, 3, 7, 8, 12, 13, 30, 33, 40].map(roundAmount)).toEqual([5, 5, 5, 5, 10, 10, 15, 30, 30, 30]);
+  });
   it.each(TX_KINDS)('%s: montos base en múltiplos de 5 entre 5 y 30; IVA de 1 a 3', (kind) => {
     const rng = new Rng(77);
     const seen = new Set<number>();
