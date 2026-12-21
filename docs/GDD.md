@@ -364,6 +364,7 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 ### 11.7 Balance con el mazo real de la planta (v0.5, llamada del builder, bloque 12)
 - El almacén compra **20 lotes** a la vez con **1 de cartón por lote** (antes 10 y 2): mismos montos por carta, la mitad de compras y pagos. Así el mazo del mes 1 queda en ~42 cartas en lugar de ~55.
 - Con la línea inicial, el mes 1 tarda ~88 min y el 12 ~144 min (los pedidos crecen); ampliar la planta lo baja. Detalle en `docs/PLAN-fase2.md`.
+- **Cartas por aclarar (decisión de Samuel):** se quedan como están. Solo salen del mazo al jugarlas; que se acumulen (~20 en el mes 12 si nunca las juegas) es el castigo por dejar transacciones a medias.
 
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.

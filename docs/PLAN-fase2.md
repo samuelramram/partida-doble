@@ -51,7 +51,7 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
   | Cartas en el mazo | 42 | 45 | 49 | 63 | 69 | 74 |
   | Aprobados (bot) | 89 % | 81 % | 73 % | 61 % | 57 % | 72 % |
 
-  Los minutos suben porque los pedidos crecen +2 lotes por mes y el bot no amplía la planta: un jugador que agrega máquinas los baja. Las cartas por aclarar se acumulan (~23 en el mes 12) igual que con el generador falso de la Fase 1 (~20): el bot nunca las juega. Queda como pregunta para Samuel.
+  Los minutos suben porque los pedidos crecen +2 lotes por mes y el bot no amplía la planta: un jugador que agrega máquinas los baja. Las cartas por aclarar se acumulan (~23 en el mes 12) igual que con el generador falso de la Fase 1 (~20): el bot nunca las juega. Samuel decidió dejarlo así.
 - ⏳ Bloques 13–15 (UI de la planta). Mientras, la fase `planta` tiene una vista provisional con el avance de pedidos.
 
 ## Llamadas del builder (corregibles, en `balance.ts`)
