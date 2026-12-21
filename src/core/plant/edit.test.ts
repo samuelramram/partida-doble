@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignPlant, connectPlant, disconnectPlant, embargoTarget, movePlantMachine, removePlantMachine } from './edit';
+import { assignPlant, connectPlant, disconnectPlant, embargoTarget, movePlantMachine, placeFromStock, removePlantMachine } from './edit';
 import { placeMachine } from './layout';
 import { newPlant, type Plant } from './plant';
 
@@ -47,5 +47,14 @@ describe('editar la planta', () => {
     expect(target.kind).toBe('impresora');
     // de las dos impresoras se va la más nueva
     expect(target.uid).toBe(p.layout.machines[p.layout.machines.length - 1].uid);
+  });
+
+  it('colocar una máquina comprada la saca del almacén de máquinas', () => {
+    const p = { ...base(), stock: ['pegadora', 'impresora'] as Plant['stock'] };
+    const after = placeFromStock(p, 1, 3, 7);
+    expect(after.stock).toEqual(['pegadora']);
+    expect(after.layout.machines[after.layout.machines.length - 1]).toMatchObject({ kind: 'impresora', x: 3, y: 7 });
+    expect(() => placeFromStock(p, 0, 0, 4)).toThrow();
+    expect(() => placeFromStock(p, 5, 3, 7)).toThrow();
   });
 });

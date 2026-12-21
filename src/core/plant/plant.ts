@@ -1,6 +1,7 @@
 // La planta completa (GDD §3): layout, operadores, simulación, pedidos y lo que pasó en el mes.
 // Avanza en vivo o con el tiempo offline (tope 16 h); igual de determinista en un tramo o en varios.
 import { PLANT } from '../../data/balance';
+import type { MachineKind } from '../../data/machines';
 import type { TxKind } from '../../data/transactions';
 import type { MonthRef } from '../fakeMonth';
 import type { Rng } from '../rng';
@@ -18,6 +19,8 @@ export interface Plant {
   runtime: Runtime;
   orders: Order[];
   activity: MonthActivity;
+  /** Máquinas compradas en la tienda que todavía no se colocan en la nave. */
+  stock: MachineKind[];
   /** Hasta qué momento (ms epoch) ya se simuló. */
   updatedAt: number;
 }
@@ -46,6 +49,7 @@ export function newPlant(seed: number, now: number): Plant {
     runtime: newRuntime(layout, seed),
     orders: [],
     activity: emptyActivity(),
+    stock: [],
     updatedAt: now,
   };
 }

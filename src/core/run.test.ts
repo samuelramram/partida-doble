@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE, monthTarget } from '../data/balance';
+import { BALANCE, monthTarget, PLANT } from '../data/balance';
 import { initialBaseDeck } from '../data/baseDeck';
 import { buyJoker } from './shop';
 import { assignPlant } from './plant/edit';
@@ -12,6 +12,8 @@ import {
   newRun,
   nextEjercicio,
   runDiscard,
+  runBuyMachine,
+  runHireOperator,
   runPlay,
   runPlant,
   runShop,
@@ -206,5 +208,20 @@ describe('la planta dentro de la run', () => {
   it('editar la planta pasa por runPlant en cualquier fase', () => {
     const run = runPlant(newRun(1), (p) => assignPlant(p, 'o1', null));
     expect(run.plant.operators[0].machine).toBeNull();
+  });
+
+  it('la tienda vende máquinas (al almacén de máquinas) y operadores', () => {
+    const rich: RunState = { ...newRun(1), wallet: { ...newRun(1).wallet, money: 20 } };
+    const r1 = runBuyMachine(rich, 'pegadora');
+    expect(r1.plant.stock).toEqual(['pegadora']);
+    expect(r1.wallet.money).toBe(20 - PLANT.machines.pegadora.price);
+    const r2 = runHireOperator(r1);
+    expect(r2.plant.operators).toHaveLength(PLANT.startingOperators + 1);
+    expect(r2.plant.operators[r2.plant.operators.length - 1].machine).toBeNull();
+    expect(r2.wallet.money).toBe(r1.wallet.money - PLANT.operatorPrice);
+    const poor: RunState = { ...newRun(1), wallet: { ...newRun(1).wallet, money: 1 } };
+    expect(() => runBuyMachine(poor, 'pegadora')).toThrow(/alcanza/);
+    expect(() => runHireOperator(poor)).toThrow(/alcanza/);
+    expect(() => runBuyMachine(leaveShop(rich, 0), 'pegadora')).toThrow();
   });
 });

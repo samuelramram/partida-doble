@@ -4,11 +4,13 @@
 import { BALANCE, monthTarget, PLANT } from '../data/balance';
 import { initialBaseDeck } from '../data/baseDeck';
 import { BOSSES, type BossId } from '../data/bosses';
+import type { MachineKind } from '../data/machines';
 import type { ReformId } from '../data/reforms';
 import { bossTarget } from './bosses';
 import { discard, playHand, startClosing, type ClosingState } from './closing';
 import { monthCards } from './fakeMonth';
 import { advanceByTime, closePlantMonth, monthDone, newPlant, startPlantMonth, type AdvanceReport, type Plant } from './plant/plant';
+import { hireOperator } from './plant/crew';
 import { embargoTarget, removePlantMachine } from './plant/edit';
 import { closeMonth } from './monthEnd';
 import { bossForRun, reformBonuses, reformIvaRate, rollReforms } from './reforms';
@@ -142,6 +144,29 @@ export function runUntilCierre(run: RunState): RunState {
   }
   if (r.phase !== 'cierre') throw new Error('La planta no terminó los pedidos del mes');
   return r;
+}
+
+/** Tienda: compra una máquina; queda en el almacén de máquinas para colocarla en la nave. */
+export function runBuyMachine(run: RunState, kind: MachineKind): RunState {
+  expectPhase(run, 'tienda');
+  const price = PLANT.machines[kind].price;
+  if (run.wallet.money < price) throw new Error('No te alcanza');
+  return {
+    ...run,
+    wallet: { ...run.wallet, money: run.wallet.money - price },
+    plant: { ...run.plant, stock: [...run.plant.stock, kind] },
+  };
+}
+
+/** Tienda: contrata un operador (llega sin máquina asignada; cobra nómina desde el siguiente cierre). */
+export function runHireOperator(run: RunState): RunState {
+  expectPhase(run, 'tienda');
+  if (run.wallet.money < PLANT.operatorPrice) throw new Error('No te alcanza');
+  return {
+    ...run,
+    wallet: { ...run.wallet, money: run.wallet.money - PLANT.operatorPrice },
+    plant: { ...run.plant, operators: hireOperator(run.plant.operators) },
+  };
 }
 
 /** Aplica un cambio a la planta (mover, conectar, asignar…). Se vale en cualquier fase. */

@@ -2,7 +2,7 @@
 import { PLANT } from '../../data/balance';
 import { MACHINES } from '../../data/machines';
 import { assignOperator } from './crew';
-import { connect, disconnect, moveMachine, removeMachine, type PlacedMachine } from './layout';
+import { connect, disconnect, moveMachine, placeMachine, removeMachine, type PlacedMachine } from './layout';
 import type { Plant } from './plant';
 
 export function removePlantMachine(plant: Plant, uid: string): Plant {
@@ -44,4 +44,12 @@ export function embargoTarget(plant: Plant): PlacedMachine | null {
     if (!best || PLANT.machines[m.kind].price >= PLANT.machines[best.kind].price) best = m;
   }
   return best;
+}
+
+/** Coloca en la nave una máquina comprada (la del lugar `index` del almacén de máquinas). */
+export function placeFromStock(plant: Plant, index: number, x: number, y: number): Plant {
+  const kind = plant.stock[index];
+  if (!kind) throw new Error('No hay esa máquina por colocar');
+  const { layout } = placeMachine(plant.layout, kind, x, y);
+  return { ...plant, layout, stock: plant.stock.filter((_, i) => i !== index) };
 }

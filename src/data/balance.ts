@@ -93,6 +93,7 @@ export const PLANT = {
   /** Tope del progreso offline (GDD §3.5): 16 h. */
   offlineCapTicks: 16 * 3600,
   startingOperators: 3,
+  operatorPrice: 4,
   /** Segundos que tarda un lote en avanzar una celda de banda. */
   beltTicksPerCell: 4,
   /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
