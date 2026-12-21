@@ -29,6 +29,7 @@ export function generateFakeMonth(
   rng: Rng,
   ref: MonthRef,
   extra: Partial<Record<TxKind, number>> = {},
+  opts: { ivaRate?: number } = {},
 ): Transaction[] {
   const [min, max] = txCountRange(ref.mes);
   const count = rng.int(min, max);
@@ -46,7 +47,7 @@ export function generateFakeMonth(
       txs.push(buildTransaction('cobranza', id, sumSide(venta.cards, 'C'), { linkTx: venta.id }));
       return;
     }
-    const tx = randomTransaction(rng, kind, id);
+    const tx = randomTransaction(rng, kind, id, opts);
     if (kind === 'venta') uncollected.push(tx);
     txs.push(tx);
   });

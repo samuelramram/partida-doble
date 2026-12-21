@@ -8,6 +8,7 @@ import { scoreHand, type HandScore } from './scoring';
 import type { PolizaId } from '../data/polizas';
 import { BOSSES, type BossId } from '../data/bosses';
 import { checkBossRule } from './bosses';
+import type { ScoreBonuses } from './reforms';
 
 export type ClosingStatus = 'jugando' | 'aprobado' | 'agotado';
 
@@ -42,6 +43,7 @@ export interface ClosingState {
   /** Cuántas cartas del mazo se pueden ver (Software de contabilidad). */
   peek: number;
   boss: BossId | null;
+  bonuses: ScoreBonuses;
   /** El Dueño: la UI oculta los montos hasta seleccionar. */
   hideAmounts: boolean;
   /** Licenciado fiscalista: la primera mano ignora la regla del jefe. */
@@ -64,6 +66,7 @@ export interface StartClosingOpts {
   money?: number;
   polizaLevels?: Partial<Record<PolizaId, number>>;
   boss?: BossId | null;
+  bonuses?: ScoreBonuses;
   /** false solo para pruebas/tutorial: respeta el orden dado. */
   shuffle?: boolean;
 }
@@ -113,6 +116,7 @@ export function startClosing(opts: StartClosingOpts): ClosingState {
     clearedByBecario,
     peek: mods.peek,
     boss: opts.boss ?? null,
+    bonuses: opts.bonuses ?? {},
     hideAmounts: opts.boss ? BOSSES[opts.boss].hideAmounts ?? false : false,
     ignoreBossFirstHand: mods.ignoreBossFirstHand,
     rngState: rng.state,
@@ -164,7 +168,12 @@ export function playHand(prev: ClosingState, ids: readonly string[]): PlayResult
   const halved = halfRule ? violation : null;
   let score = annulled
     ? { ...ZERO_SCORE, sumCargos: ev.sumC }
-    : scoreHand(ev, { jokers: state.jokers, money: state.money, polizaLevels: state.polizaLevels });
+    : scoreHand(ev, {
+        jokers: state.jokers,
+        money: state.money,
+        polizaLevels: state.polizaLevels,
+        bonuses: state.bonuses,
+      });
   if (halved) score = { ...score, points: Math.floor(score.points / 2) };
   state.jokers = onHandPlayed(state.jokers, { balanced: ev.balanced, poliza: score.poliza });
 

@@ -5,12 +5,15 @@ import { POLIZA_BY_ID, POLIZA_IDS, type PolizaId } from '../data/polizas';
 import { isPuente, type Card, type Side } from './cards';
 import type { HandEval } from './hand';
 import { applyJoker, type JokerInstance, type Tally } from './jokers';
+import type { ScoreBonuses } from './reforms';
 
 export interface ScoreCtx {
   jokers: readonly JokerInstance[];
   money: number;
   /** Niveles extra por Capacitación (0 si no aparece). */
   polizaLevels?: Partial<Record<PolizaId, number>>;
+  /** Bonos de reformas fiscales; se aplican antes que los comodines. */
+  bonuses?: ScoreBonuses;
 }
 
 export interface HandScore {
@@ -70,6 +73,11 @@ export function scoreHand(ev: HandEval, ctx: ScoreCtx = NO_CTX): HandScore {
     chips: def.chips + level * def.levelChips,
     mult: def.mult + level * def.levelMult,
   };
+  const b = ctx.bonuses;
+  if (b) {
+    const ivaCards = ev.cards.filter((c) => c.account === 'ivaAcreditable' || c.account === 'ivaTrasladado').length;
+    tally.chips += ivaCards * (b.ivaChips ?? 0) + (b.polizaChips?.[def.id] ?? 0);
+  }
   const triggered: string[] = [];
   for (const j of ctx.jokers) {
     if (applyJoker(j, { cards: ev.cards, poliza: def.id, money: ctx.money }, tally)) triggered.push(j.uid);

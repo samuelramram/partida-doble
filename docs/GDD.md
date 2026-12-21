@@ -340,6 +340,11 @@ Una simulación con bot mostró que, sin ayuda, el puntaje por mes se queda en ~
 - **Premio por vencer a un jefe (Fase 1):** un comodín raro gratis en la siguiente tienda.
 - **Vender comodines** en la tienda por la mitad de su precio (si no, con 5 espacios llenos no hay forma de cambiar).
 
+### 11.4 Ejercicio en Fase 1 (v0.3, llamada del builder)
+- **Reformas fiscales (pool de 3, se sortean 1–2 por ejercicio):** *IVA al 18 %* (el IVA sale más alto y cada carta de IVA da +5 fichas), *Deducción inmediata* (póliza de compras +20 fichas; adaptada porque aún no hay maquinaria) y *Año electoral* (sin jefe en el mes 3).
+- **Al pasar de ejercicio** (Fase 1, sin planta): $ vuelve a $6, comodines, niveles de Capacitación, mazo base, arrastre y deuda se reinician. Tras una **clausura**, el siguiente ejercicio arranca con **$2 menos** (en Fase 2 será "embargan la máquina más cara").
+- Se guarda el **historial** de ejercicios (cómo terminó, mes alcanzado, meses aprobados, puntos) para la pantalla de estados financieros.
+
 ## 12. Lo que queda al builder
 - Íconos y paleta exacta dentro del estilo descrito.
 - Fórmulas de velocidad/merma y valores finos de balance (en `balance.ts`).

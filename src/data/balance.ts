@@ -33,6 +33,8 @@ export const BALANCE = {
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
   capacitacionPrice: 3,
+  reformsPerEjercicio: [1, 2] as readonly [number, number],
+  clausuraStartPenalty: 2, // tras una clausura, el siguiente ejercicio arranca con $2 menos
 
   // --- Tienda (GDD §5.5) ---
   jokerSlots: 5,

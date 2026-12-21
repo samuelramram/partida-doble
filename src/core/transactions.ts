@@ -11,8 +11,8 @@ export interface Transaction {
   linkTx?: string;
 }
 
-export function ivaOf(base: number): number {
-  return Math.max(1, Math.round(base * BALANCE.ivaRate));
+export function ivaOf(base: number, rate: number = BALANCE.ivaRate): number {
+  return Math.max(1, Math.round(base * rate));
 }
 
 /** Suma de montos de un lado. Ignora cartas sin lado (cuenta puente). */
@@ -24,10 +24,10 @@ export function buildTransaction(
   kind: TxKind,
   id: string,
   base: number,
-  opts: { linkTx?: string } = {},
+  opts: { linkTx?: string; ivaRate?: number } = {},
 ): Transaction {
   const tpl = TX_TEMPLATES[kind];
-  const iva = tpl.withIva ? ivaOf(base) : 0;
+  const iva = tpl.withIva ? ivaOf(base, opts.ivaRate) : 0;
   const parts = { base, iva, total: base + iva };
   const cards = tpl.lines.map((line, i) =>
     makeCard(`${id}-${i}`, line.account, line.side, parts[line.part], {
@@ -38,7 +38,7 @@ export function buildTransaction(
   return { id, kind, cards, ...(opts.linkTx ? { linkTx: opts.linkTx } : {}) };
 }
 
-export function randomTransaction(rng: Rng, kind: TxKind, id: string): Transaction {
+export function randomTransaction(rng: Rng, kind: TxKind, id: string, opts: { ivaRate?: number } = {}): Transaction {
   const [min, max] = TX_TEMPLATES[kind].baseRange;
-  return buildTransaction(kind, id, rng.int(min, max));
+  return buildTransaction(kind, id, rng.int(min, max), opts);
 }
