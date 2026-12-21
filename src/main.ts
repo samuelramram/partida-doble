@@ -144,7 +144,8 @@ document.addEventListener('keydown', (e) => {
     const card = run.closing.hand[Number(e.key) - 1];
     if (card) toggleCard(card.id);
   } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-    play();
+    if (run.closing.status === 'jugando') play();
+    else dispatch(endMonth); // en el cobro, Enter cobra
   } else if (e.key === '?') {
     showHelp();
   } else if (e.key === 'd' || e.key === 'D') {

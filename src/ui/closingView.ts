@@ -10,6 +10,7 @@ import { POLIZA_BY_ID, type PolizaId } from '../data/polizas';
 import { closers } from '../core/assist';
 import { polizaShape, polizaStats } from '../core/scoring';
 import { cardView } from './cardView';
+import { cobroSection } from './cobroView';
 import { esc } from './html';
 import { jokersRow, topbar } from './chrome';
 
@@ -152,7 +153,10 @@ export function closingView(run: RunState): string {
         ${boss ? `<div class="nota" title="${esc(boss.text)}">${esc(boss.text)}</div>` : ''}
       </div>
     </section>
-
+${
+  closing.status === 'aprobado'
+    ? cobroSection(run, closing)
+    : `
     <section class="poliza" aria-label="Póliza en captura">
       <div class="col debe">
         <div class="col-titulo"><span>Cargos</span><span>Debe</span></div>
@@ -199,5 +203,6 @@ export function closingView(run: RunState): string {
       <div class="spacer"></div>
       <div class="ayuda">Teclas: 1 a 8 seleccionan, Enter juega, D descarta, Esc limpia, ? ayuda</div>
       <button type="button" class="btn chico ayuda-btn" data-action="help-polizas" title="Tipos de póliza" aria-label="Tipos de póliza">?</button>
-    </section>`;
+    </section>`
+}`;
 }

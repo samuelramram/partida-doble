@@ -71,11 +71,16 @@ export const BALANCE = {
   rarityWeights: { comun: 3, rara: 1 },
 
   // --- Economía de fin de mes (llamadas del builder, docs/PLAN-fase1.md) ---
+  // Cobro al aprobar (GDD §5.3, pantalla estilo Balatro; valores pedidos por Samuel)
   utilidadBase: 6,
-  utilidadPerHandLeft: 2,
+  utilidadPerHandLeft: 1,
+  utilidadPerDiscardLeft: 1,
   utilidadPerExcessStep: 1,
   utilidadExcessStep: 0.25, // +$1 por cada 25 % sobre la meta
   utilidadExcessCap: 5,
+  /** Intereses: +$1 por cada interestStep ahorrados al cerrar, con tope. */
+  interestStep: 5,
+  interestCap: 5,
   multaBase: 5,
   multaPerShortStep: 1,
   multaShortStep: 0.2, // +$1 por cada 20 % que faltó

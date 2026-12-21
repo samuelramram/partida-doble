@@ -851,3 +851,92 @@ body.en-panico .version {
   align-items: stretch;
   margin: 10px 0 12px;
 }
+
+/* ---------- cobro del mes (estilo Balatro) ---------- */
+.cobro {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12px;
+}
+.cobro-hoja {
+  width: min(560px, 100%);
+  padding: 16px 22px 18px;
+  background: var(--ficha);
+  border: 2px solid var(--grafito);
+  border-radius: var(--radius-ui);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cobro-hoja h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+}
+.cobro-lineas {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.cobro-lineas li,
+.cobro-deuda,
+.cobro-total {
+  display: grid;
+  grid-template-columns: 1fr auto 72px;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--renglon);
+  font-size: 16px;
+}
+.cobro-deuda,
+.cobro-total {
+  grid-template-columns: 1fr 72px;
+}
+.cobro .detalle {
+  color: var(--grafito-suave);
+  font-size: 13px;
+}
+.cobro .importe {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.cobro-lineas .importe {
+  color: var(--ok);
+}
+.cobro-deuda .importe {
+  color: var(--abono);
+}
+.cobro-total {
+  border-top: 2px solid var(--grafito);
+  border-bottom: 3px double var(--grafito);
+  font-size: 20px;
+  font-weight: 700;
+}
+.cobro-hoja .btn.primario {
+  align-self: flex-end;
+  margin-top: 6px;
+  font-size: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cobro-lineas li,
+  .cobro-deuda,
+  .cobro-total {
+    opacity: 0;
+    animation: renglon 220ms ease-out forwards;
+    animation-delay: calc(var(--i) * 260ms + 200ms);
+  }
+  @keyframes renglon {
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
