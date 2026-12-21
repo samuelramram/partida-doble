@@ -1,0 +1,44 @@
+import { BALANCE } from '../data/balance';
+import { TX_TEMPLATES, type TxKind } from '../data/transactions';
+import { makeCard, type Card, type Side } from './cards';
+import type { Rng } from './rng';
+
+export interface Transaction {
+  id: string;
+  kind: TxKind;
+  cards: Card[];
+  /** En cobranzas: la venta que se está cobrando. */
+  linkTx?: string;
+}
+
+export function ivaOf(base: number): number {
+  return Math.max(1, Math.round(base * BALANCE.ivaRate));
+}
+
+/** Suma de montos de un lado. Ignora cartas sin lado (cuenta puente). */
+export function sumSide(cards: readonly Card[], side: Side): number {
+  return cards.reduce((acc, c) => (c.side === side ? acc + c.amount : acc), 0);
+}
+
+export function buildTransaction(
+  kind: TxKind,
+  id: string,
+  base: number,
+  opts: { linkTx?: string } = {},
+): Transaction {
+  const tpl = TX_TEMPLATES[kind];
+  const iva = tpl.withIva ? ivaOf(base) : 0;
+  const parts = { base, iva, total: base + iva };
+  const cards = tpl.lines.map((line, i) =>
+    makeCard(`${id}-${i}`, line.account, line.side, parts[line.part], {
+      txId: id,
+      ...(opts.linkTx ? { linkTx: opts.linkTx } : {}),
+    }),
+  );
+  return { id, kind, cards, ...(opts.linkTx ? { linkTx: opts.linkTx } : {}) };
+}
+
+export function randomTransaction(rng: Rng, kind: TxKind, id: string): Transaction {
+  const [min, max] = TX_TEMPLATES[kind].baseRange;
+  return buildTransaction(kind, id, rng.int(min, max));
+}
