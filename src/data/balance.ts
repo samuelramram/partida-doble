@@ -53,7 +53,7 @@ export const BALANCE = {
   targetMonthGrowth: 1.35,
   targetEjercicioGrowth: 1.6, // provisional: el régimen completo llega en Fase 4
   /** Meta de los meses de jefe = meta del mes × esto (afinado con el bot humano de `npm run sim`: jefes ~50 %). */
-  bossTargetMult: { sat: 1.5, imss: 1.8, auditor: 1.45, dueno: 4 },
+  bossTargetMult: { sat: 1.5, imss: 1.8, auditor: 1.45, dueno: 6 }, // Dueño ×6 con planta (más cartas en el mazo): ~50 % con el bot humano
 
   // --- Inicio del ejercicio ---
   startingMoney: 6, // alcanza para 1 comodín en la tienda de arranque
