@@ -12,14 +12,11 @@ import { CANVAS_H, CANVAS_W, ITEM_COLORS, STATE_TEXT } from './plantCanvas';
 import type { PlantSelection } from './plantEditor';
 
 /** `back`: texto del botón para regresar a la tienda o al cierre cuando solo estás viendo la planta. */
-export function plantView(run: RunState, back: string | null = null): string {
-  const foot = back
-    ? `${partidaMenu()}<span class="spacer"></span>
-       <span class="siguiente">${run.phase === 'cierre' ? 'La planta espera el cierre: no corre hasta el siguiente mes.' : 'La planta arranca al salir de la tienda.'}</span>
-       <button type="button" class="btn primario" data-action="plant-back">${esc(back)}</button>`
-    : partidaMenu();
+export function plantView(run: RunState): string {
+  // los botones para ir y volver entre modos viven en la barra de fases
+  const foot = partidaMenu();
   return `
-    ${topbar(run)}
+    ${topbar(run, 'planta')}
     <section class="planta">
       <canvas id="nave" width="${CANVAS_W}" height="${CANVAS_H}" role="img"
         aria-label="Plano de la planta: máquinas y bandas"></canvas>

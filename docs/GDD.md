@@ -98,8 +98,14 @@ Cada máquina tiene **niveles** (1–3) que mejoran velocidad, merma o confiabil
 - Puedes aceptar pedidos extra durante el mes (eventos). Aceptar más = más ventas y más presión en la línea.
 
 ### 3.5 Simulación
-- **Determinista con semilla.** Tick fijo (ej. 1 tick = 1 seg real cuando la pestaña está abierta).
-- **Progreso offline:** al volver, se calcula lo transcurrido con el tiempo real desde el último guardado (tope configurable, inicial 16 h). Para eficiencia, la simulación offline puede resolverse por lotes en vez de tick a tick.
+- **Determinista con semilla.** Tick fijo: 1 tick = 1 s real a ×1.
+- **Tiempo estilo tycoon (decisión de Samuel, v0.6):**
+  - **Reloj de juego visible:** "Día 12 · 14:24". 1 tick = 8 min de juego, así que un mes de 30 días son 5,400 ticks (90 min reales a ×1). El reloj del mes arranca en el día 1 a las 00:00 cuando llegan los pedidos. Si la planta pasa del día 30, el reloj se pone en rojo (horas extra) sin ningún castigo.
+  - **Velocidad:** Pausa / ×1 / ×2 / ×3, sin penalización: se produce exactamente lo mismo, solo más rápido. Se guarda con la partida. Teclas en la planta: Espacio pausa y reanuda, 0–3 eligen velocidad.
+  - **Corre mientras la pestaña esté abierta, aunque esté en segundo plano.** El avance se calcula con timestamps: el navegador frena los timers de las pestañas inactivas, pero se cobra todo lo transcurrido. Si entre dos pasos pasan más de 15 min (la compu se durmió con la pestaña abierta), solo cuentan 15. Al volver a la pestaña sale "Mientras estabas en otra pestaña…".
+  - **Al cerrar la pestaña se congela.** No hay progreso offline: al abrir, la planta sigue exactamente donde se quedó.
+  - **Estimado de lo que falta** para embarcar todo, en tiempo de juego y en tiempo real a la velocidad actual ("Faltan ~9 días 4 h · ≈ 18 min reales a ×3"). Antes de embarcar 3 lotes usa el ritmo teórico de la etapa más lenta (máquinas con operador, merma, llenado de la línea); después, el ritmo real del mes. Si una etapa no tiene máquina trabajando, avisa "Línea parada".
+- **Barra de fases (guía entre modos):** siempre arriba, Tienda → Planta (tycoon) → Cierre (roguelike). Marca la fase en curso, la que estás viendo y las ya hechas. Cuando la planta embarca todo, un botón pulsante lleva al cierre; desde el cierre, "Ver la planta" regresa a la nave (quieta hasta el siguiente mes) y el paso del cierre en la barra te devuelve.
 - **Ritmo inicial (afinable):** con la línea inicial, el primer mes se completa en ~3–4 h de planta corriendo. Una planta optimizada debería bajar a ~1 h.
 
 ### 3.6 Fallas y eventos (idle con eventos)
@@ -256,15 +262,15 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
   - `src/core/` — reglas puras y deterministas (simulación de planta, generación de cartas, validación de cuadre, puntaje, jefes). Sin DOM. Con semilla de RNG.
   - `src/ui/` — render y entrada.
   - `src/data/` — definiciones de máquinas, cartas, comodines, jefes y eventos en archivos de datos, para agregar contenido sin tocar lógica.
-- **Pruebas:** Vitest sobre `core/` (cuadre, puntaje por tipo de póliza, generación de cartas por transacción, simulación offline determinista).
+- **Pruebas:** Vitest sobre `core/` (cuadre, puntaje por tipo de póliza, generación de cartas por transacción, simulación determinista por tramos y a cualquier velocidad).
 - **Guardado:** `localStorage` con autoguardado en cada acción + exportar/importar JSON (respaldo y portabilidad entre PCs). Estado versionado (`saveVersion`) con migraciones.
 - **Jugar en dos PCs (casa y oficina):**
   - Hosting en **GitHub Pages** desde el repo `samuelramram/partida-doble`, publicado en `https://samuelramram.github.io/partida-doble/`. La misma URL en ambas PCs; un workflow de GitHub Actions hace el build y publica en cada push a `main`. Respaldo: el `index.html` en USB.
   - Vite debe usar `base: '/partida-doble/'` para que las rutas funcionen en Pages.
   - **Fase 1:** botones "Copiar partida" / "Pegar partida" que exportan el guardado como un texto corto comprimido (pegable en un chat, correo o nota) + exportar/importar archivo JSON.
   - **Fase 2+:** sincronización automática en la nube (Supabase plan gratis con login por enlace al correo). Al abrir, el juego baja la partida más reciente; al guardar, la sube. Regla de conflicto: gana el guardado con timestamp más nuevo, y se avisa si las dos PCs tienen cambios sin sincronizar.
-  - El progreso offline de la planta se calcula con el timestamp del guardado, así que corre igual sin importar en qué PC abras.
-- **Rendimiento:** debe correr fluido en una PC de oficina modesta. Simulación offline resuelta por lotes.
+  - La planta no avanza con el juego cerrado (§3.5), así que da igual en qué PC abras: sigue donde se quedó en el último guardado.
+- **Rendimiento:** debe correr fluido en una PC de oficina modesta. El reloj de la planta da un paso cada 250 ms y solo guarda y repinta cuando avanza un tick.
 - **Constantes de balance** en un solo archivo (`src/data/balance.ts`) para afinar sin buscar números regados.
 
 ---
@@ -281,7 +287,7 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 
 ### Fase 2 — La planta mínima
 - Cuadrícula, bandas, 5 tipos de máquina nivel 1, operadores, pedidos, embarque.
-- Simulación en vivo + offline.
+- Simulación en vivo con reloj de juego y velocidad (sin progreso offline, §3.5).
 - La planta reemplaza al generador falso: el mazo sale de lo que realmente pasó.
 
 ### Fase 3 — Vida y profundidad
@@ -301,7 +307,7 @@ Para que una planta poderosa no vuelva triviales los cierres, la dificultad esca
 - Montos en enteros chicos ("miles") para no hacer aritmética pesada.
 - 8 cartas en mano, 4 manos, 3 descartes por mes.
 - Una sola moneda ($ Utilidad).
-- Curva de meta inicial 300 ×1.35 mensual; tope offline 16 h.
+- Curva de meta inicial 300 ×1.35 mensual.
 - Tecla de pánico F9 / doble Esc.
 - Nombre de trabajo "Partida Doble".
 

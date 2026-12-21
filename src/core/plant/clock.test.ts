@@ -55,8 +55,21 @@ describe('estimado de lo que falta', () => {
       p = advancePlant(p, 60).plant;
       ticks += 60;
     }
-    expect(est.ticks).toBeGreaterThan(ticks * 0.8);
-    expect(est.ticks).toBeLessThan(ticks * 1.2);
+    expect(est.ticks).toBeGreaterThan(ticks * 0.9);
+    expect(est.ticks).toBeLessThan(ticks * 1.1);
+  });
+
+  it('a media producción el estimado se parece a lo que de verdad falta', () => {
+    let p: Plant = started();
+    while (p.orders.reduce((a, o) => a + o.shipped, 0) < 10) p = advancePlant(p, 60).plant;
+    const est = estimateRemaining(p)!;
+    let ticks = 0;
+    while (!monthDone(p)) {
+      p = advancePlant(p, 60).plant;
+      ticks += 60;
+    }
+    expect(est.ticks).toBeGreaterThan(ticks * 0.85);
+    expect(est.ticks).toBeLessThan(ticks * 1.15);
   });
 
   it('a media producción usa el ritmo real y va bajando', () => {
