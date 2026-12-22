@@ -115,25 +115,34 @@ export function monthTarget(mes: number, ejercicio = 1): number {
   return Math.round(raw / 10) * 10;
 }
 
-/** Balance de la planta (GDD §3, §11.5). 1 tick = 1 segundo de planta corriendo. */
+/** Velocidad de la planta: 0 = pausa. */
+export type Speed = 0 | 1 | 2 | 3;
+
+/** Balance de la planta (GDD §3, §11.5). 1 tick = 1 segundo de planta corriendo a ×1. */
 export const PLANT = {
   gridW: 16,
   gridH: 10,
-  /** Tope del progreso offline (GDD §3.5): 16 h. */
-  offlineCapTicks: 16 * 3600,
-  /** "Mientras no estabas…" sale solo si estuviste fuera al menos esto (5 min de planta). */
-  awaySummaryMinTicks: 5 * 60,
+  // --- Tiempo (GDD §3.6): corre solo con la pestaña abierta; al cerrarla se congela ---
+  /** Velocidades de la planta: pausa, ×1, ×2, ×3, sin penalización. */
+  speeds: [0, 1, 2, 3] as readonly Speed[],
+  /** Minutos de juego por tick: 1,800 ticks (30 min reales a ×1, 10 a ×3) = un mes de 30 días. */
+  gameMinutesPerTick: 24,
+  monthDays: 30,
+  /** Un hueco mayor entre dos pasos del reloj (la compu se durmió con la pestaña abierta) cuenta como esto. */
+  liveGapCapMs: 15 * 60 * 1000,
+  /** "Mientras estabas en otra pestaña…" sale solo si pasaron al menos esto (5 min de planta). */
+  awaySummaryMinTicks: 100,
   startingOperators: 3,
   operatorPrice: 4,
   /** Segundos que tarda un lote en avanzar una celda de banda. */
-  beltTicksPerCell: 4,
+  beltTicksPerCell: 1,
   /** Lotes que caben en el buffer de entrada y de salida de cada máquina. */
   bufferSize: 4,
   /** Lotes de cartón que compra el almacén cada vez que se queda sin nada. */
   compraLotes: 20, // bloque 12: de 10 a 20 para que el mazo del mes quede en ~40 cartas (con 10 salían ~55)
 
   // --- Pedidos (GDD §3.4): 1 lote = 1,000 cajas ---
-  lotesBase: 28, // carga del mes 1: ~1.5 h con la línea inicial
+  lotesBase: 28, // carga del mes 1: ~30 min a ×1 (~10 a ×3) con la línea inicial
   lotesPerMonth: 2,
   lotesEjercicioGrowth: 1.1,
   ordersPerMonth: [2, 4] as readonly [number, number],
@@ -152,10 +161,11 @@ export const PLANT = {
   txChunkMax: 30,
   machines: {
     // ciclo: segundos por lote · merma: probabilidad de perder el lote · precio en la tienda
-    almacen: { cycle: 30, merma: 0, price: 4 },
-    impresora: { cycle: 120, merma: 0.06, price: 8 },
-    suajadora: { cycle: 140, merma: 0.04, price: 7 },
-    pegadora: { cycle: 170, merma: 0.03, price: 7 },
-    embarque: { cycle: 20, merma: 0, price: 5 },
+    // v0.7 (GDD §3.6): tiempos a un tercio para que la línea inicial surta el mes 1 en ~10 min reales a ×3
+    almacen: { cycle: 10, merma: 0, price: 4 },
+    impresora: { cycle: 40, merma: 0.06, price: 8 },
+    suajadora: { cycle: 47, merma: 0.04, price: 7 },
+    pegadora: { cycle: 57, merma: 0.03, price: 7 },
+    embarque: { cycle: 7, merma: 0, price: 5 },
   } as Readonly<Record<MachineKind, { cycle: number; merma: number; price: number }>>,
 } as const;

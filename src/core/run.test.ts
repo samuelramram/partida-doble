@@ -16,6 +16,7 @@ import {
   runHireOperator,
   runPlay,
   runPlant,
+  runSetSpeed,
   runShop,
   type RunState,
 } from './run';
@@ -182,12 +183,28 @@ describe('la planta dentro de la run', () => {
     expect(advanceRun(planta, 10 * H).report.ticks).toBe(0);
   });
 
+  it('cambiar la velocidad primero cobra lo corrido a la velocidad anterior', () => {
+    const run = leaveShop(newRun(1, 0), 0);
+    const fast = runSetSpeed(run, 3, 10_000).run; // 10 s a ×1
+    expect(fast.plant.runtime.tick).toBe(10);
+    expect(fast.plant.speed).toBe(3);
+    expect(advanceRun(fast, 20_000).run.plant.runtime.tick).toBe(40); // + 10 s a ×3
+    const paused = runSetSpeed(fast, 0, 20_000).run;
+    expect(advanceRun(paused, 99_000).run.plant.runtime.tick).toBe(40);
+  });
+
+  it('la velocidad se conserva entre meses', () => {
+    const run = runSetSpeed(newRun(1, 0), 2, 0).run;
+    expect(leaveShop(run, 0).plant.speed).toBe(2);
+  });
+
   it('con poco tiempo sigue en planta; al embarcar todo arranca el cierre con el mazo real', () => {
     const run = leaveShop(newRun(1, 0), 0);
     const early = advanceRun(run, 10 * 60 * 1000);
     expect(early.run.phase).toBe('planta');
     expect(early.report.ticks).toBe(600);
-    const done = advanceRun(run, 4 * H).run;
+    let done = run;
+    for (let t = 60_000; done.phase === 'planta' && t <= 4 * H; t += 60_000) done = advanceRun(done, t).run;
     expect(done.phase).toBe('cierre');
     expect(done.closing?.target).toBe(monthTarget(1, 1));
     const deck = [...done.closing!.hand, ...done.closing!.drawPile];

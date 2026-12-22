@@ -91,7 +91,8 @@ export class PlantScene {
     this.raf = requestAnimationFrame(this.loop);
     if (document.hidden || now - this.lastFrame < FRAME_MS) return;
     this.lastFrame = now;
-    this.draw(Math.min(1, (now - this.lastTickAt) / 1000));
+    // a ×2/×3 un tick dura menos: la interpolación va al mismo paso; en pausa todo quieto
+    this.draw(Math.min(1, ((now - this.lastTickAt) * this.plant.speed) / 1000));
   }
 
   draw(frac: number): void {

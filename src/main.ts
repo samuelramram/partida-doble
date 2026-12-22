@@ -9,6 +9,7 @@ import {
   runHireOperator,
   runPlant,
   runPlay,
+  runSetSpeed,
   runShop,
   type RunPhase,
   type RunState,
@@ -44,7 +45,8 @@ import { plantPanel, plantView } from './ui/plant/plantView';
 import { cancelEditing, editor, installPlantEditor, pruneEditor, selectPlant, startPlacing } from './ui/plant/plantEditor';
 import { assignPlant, disconnectPlant, storePlantMachine } from './core/plant/edit';
 import { siblingIds } from './core/assist';
-import { BALANCE } from './data/balance';
+import { BALANCE, type Speed } from './data/balance';
+import { phaseBar } from './ui/phaseBar';
 import { shopView } from './ui/shopView';
 import { installVersionBadge } from './ui/versionBadge';
 import { installSiblingHighlight, reapplySiblingHighlight } from './ui/siblings';
@@ -75,6 +77,9 @@ function renderPlant(run: RunState): void {
   pruneEditor(run);
   if (scene?.alive && panel && back === mountedBack) {
     scene.setPlant(run.plant);
+    // reloj, velocidad y estimado: la barra de fases se repinta en cada tick
+    const bar = app.querySelector<HTMLElement>('#fases');
+    if (bar) bar.outerHTML = phaseBar(run, 'planta');
     // no repintar el panel mientras eliges operador (se cerraría el menú desplegable)
     if (!panel.contains(document.activeElement) || !(document.activeElement instanceof HTMLSelectElement)) {
       panel.innerHTML = plantPanel(run, editor.selection, editor.placing);
@@ -82,7 +87,7 @@ function renderPlant(run: RunState): void {
     return;
   }
   scene?.destroy();
-  app.innerHTML = plantView(run, back);
+  app.innerHTML = plantView(run);
   mountedBack = back;
   const canvas = app.querySelector<HTMLCanvasElement>('#nave')!;
   scene = new PlantScene(canvas, run.plant);
@@ -179,6 +184,8 @@ app.addEventListener('click', (e) => {
       peek = false;
       cancelEditing();
       return render(getRun());
+    case 'plant-speed':
+      return setSpeed(Number(el!.dataset.speed) as Speed);
     case 'buy-machine':
       dispatch((r) => runBuyMachine(r, arg as MachineKind));
       return;
@@ -260,6 +267,12 @@ document.addEventListener('keydown', (e) => {
   const run = getRun();
   if (showsPlant(run)) {
     if (e.key === 'Escape') cancelEditing();
+    const typing = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
+    if (run.phase !== 'planta' || typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      setSpeed(run.plant.speed === 0 ? lastSpeed : 0);
+    } else if (/^[0-3]$/.test(e.key)) setSpeed(Number(e.key) as Speed);
     return;
   }
   if (run.phase !== 'cierre' || !run.closing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -285,24 +298,31 @@ onChange(render);
 installVersionBadge();
 render(initStore());
 
-// Reloj de la planta: avanza en vivo y, al abrir, se pone al corriente con el tiempo offline.
+/** Última velocidad distinta de pausa, para que Espacio vuelva a ella. */
+let lastSpeed: Exclude<Speed, 0> = getRun().plant.speed || 1;
+
+function setSpeed(speed: Speed): void {
+  if (speed !== 0) lastSpeed = speed;
+  dispatch((r) => runSetSpeed(r, speed, Date.now()).run);
+}
+
+// Reloj de la planta (GDD §3.6): corre por timestamps mientras la pestaña esté abierta, aunque esté en segundo plano;
+// al cerrarla se congela (al abrir, `resumeRun` descarta el tiempo cerrado).
 function tickPlant(): { report: AdvanceReport; before: RunState } | null {
   const before = getRun();
   if (before.phase !== 'planta') return null;
-  let report: AdvanceReport | null = null;
-  dispatch((r) => {
-    const x = advanceRun(r, Date.now());
-    report = x.report;
-    return x.run;
-  });
-  if (!report) return null;
+  const x = advanceRun(before, Date.now());
+  // sin tick completo no se guarda ni se repinta: lo que sobra se cobra en el siguiente paso desde `updatedAt`
+  if (x.report.ticks === 0 && x.run.phase === before.phase) return null;
+  const report: AdvanceReport = x.report;
+  dispatch(() => x.run);
   if (getRun().phase === 'cierre' && !document.hidden && !away) {
     notify('¡Pedidos completos! Cuando quieras, ve al cierre.', 5000);
   }
   return { report, before };
 }
 
-/** Lo que pasó mientras la pestaña estuvo oculta (o el juego cerrado), para el resumen al volver. */
+/** Lo que pasó mientras la pestaña estuvo en segundo plano (la planta sigue corriendo), para el resumen al volver. */
 let away: { report: AdvanceReport; before: RunState } | null = null;
 let pendingSummary: { report: AdvanceReport; before: RunState } | null = null;
 
@@ -357,9 +377,5 @@ document.addEventListener('visibilitychange', () => {
   if (a) showAwaySummary(a);
 });
 
-{
-  // al abrir: ponerse al corriente con el tiempo offline y contar qué pasó
-  const first = tickPlant();
-  if (first) showAwaySummary(first);
-}
-window.setInterval(tickWhileAway, 1000);
+// cada 250 ms para que ×2/×3 se vean fluidos; en segundo plano el navegador lo frena y los timestamps compensan
+window.setInterval(tickWhileAway, 250);

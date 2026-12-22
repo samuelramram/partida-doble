@@ -1,5 +1,5 @@
 // Estado de la app en el navegador: la partida, autoguardado en localStorage en cada acción (GDD §8).
-import { newRun, type RunState } from '../core/run';
+import { newRun, resumeRun, type RunState } from '../core/run';
 import { openSave, saveToStorage } from '../core/save';
 
 type Listener = (run: RunState) => void;
@@ -24,7 +24,8 @@ function randomSeed(): number {
 export function initStore(): RunState {
   const kv = storage();
   const opened = kv ? openSave(kv) : { file: null, notice: null };
-  run = opened.file?.run ?? newRun(randomSeed());
+  // sin progreso offline (GDD §3.6): la planta sigue donde se congeló al cerrar la pestaña
+  run = opened.file ? resumeRun(opened.file.run, Date.now()) : newRun(randomSeed());
   persist();
   // el aviso sale ya con la pantalla pintada, y dura más que un toast normal
   if (opened.notice) window.setTimeout(() => notify(opened.notice!, 9000), 0);
@@ -63,7 +64,7 @@ export function dispatch(action: (r: RunState) => RunState): boolean {
 }
 
 export function replaceRun(next: RunState): void {
-  dispatch(() => next);
+  dispatch(() => resumeRun(next, Date.now()));
 }
 
 export function startNewRun(): void {

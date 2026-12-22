@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaveShop, newRun, runPlay, runUntilCierre, type RunState } from './run';
+import { advanceRun, leaveShop, newRun, runPlay, runUntilCierre, type RunState } from './run';
 import {
   BACKUP_KEY,
   SAVE_KEY,
@@ -108,8 +108,16 @@ describe('Copiar / Pegar partida (código de texto)', () => {
 });
 
 describe('migraciones', () => {
-  it('va en la versión 3 (1 → 2 folios, 2 → 3 planta)', () => {
-    expect(SAVE_VERSION).toBe(3);
+  it('va en la versión 4 (1 → 2 folios, 2 → 3 planta, 3 → 4 reloj y velocidad)', () => {
+    expect(SAVE_VERSION).toBe(4);
+  });
+
+  it('una partida v3 a media planta recibe velocidad ×1 y su reloj arranca donde va', () => {
+    const run = advanceRun(leaveShop(newRun(5, 0), 0), 600_000).run;
+    const { speed: _s, monthStartTick: _m, ...oldPlant } = run.plant;
+    const file = deserialize(JSON.stringify({ saveVersion: 3, savedAt: 600_000, run: { ...run, plant: oldPlant } }));
+    expect(file.run.plant.speed).toBe(1);
+    expect(file.run.plant.monthStartTick).toBe(run.plant.runtime.tick);
   });
 
   it('una partida de la Fase 1 (v1) carga con la línea inicial y sigue donde iba', () => {
@@ -117,7 +125,7 @@ describe('migraciones', () => {
     const { plant: _drop, ...v1run } = run;
     const v1 = JSON.stringify({ saveVersion: 1, savedAt: 123_000, run: v1run });
     const file = deserialize(v1);
-    expect(file.saveVersion).toBe(3);
+    expect(file.saveVersion).toBe(4);
     expect(file.run.phase).toBe('tienda');
     expect(file.run.wallet).toEqual(run.wallet);
     expect(file.run.plant.layout.machines.map((m) => m.kind)).toEqual(['almacen', 'impresora', 'suajadora', 'pegadora', 'embarque']);
@@ -132,7 +140,7 @@ describe('migraciones', () => {
     const r = openSave(kv);
     expect(r.file?.migratedFrom).toBe(1);
     expect(r.file?.run.plant).toBeDefined();
-    expect(r.notice).toMatch(/versión 1.*la 3/);
+    expect(r.notice).toMatch(/versión 1.*la 4/);
   });
 
   it('una v3 sin planta no pasa', () => {

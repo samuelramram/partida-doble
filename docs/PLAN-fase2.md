@@ -1,6 +1,6 @@
 # Plan — Fase 2: la planta mínima
 
-Objetivo (GDD §9): la planta corre sola, en vivo y offline, y **el mazo del cierre sale de lo que de verdad pasó en piso**. Reemplaza al generador falso de la Fase 1.
+Objetivo (GDD §9): la planta corre en vivo como automatización activa (con la pestaña abierta; ver GDD §3), y **el mazo del cierre sale de lo que de verdad pasó en piso**. Reemplaza al generador falso de la Fase 1.
 
 Prueba de éxito: dejas la planta corriendo mientras trabajas, regresas, ves que avanzó, y el cierre de ese mes trae las cartas de lo que produjiste (si mermaste mucho, se nota en el mazo).
 
@@ -14,7 +14,7 @@ Mismas reglas que la Fase 1: prueba primero (Vitest), `src/core/` puro y con sem
 
 ## Nuevo loop del mes
 ```
-Tienda ──► Planta (llegan pedidos, produce en vivo/offline) ──► todos los pedidos embarcados ──► Cierre ──► Tienda …
+Tienda ──► Planta (llegan pedidos, produce en vivo) ──► todos los pedidos embarcados ──► Cierre ──► Tienda …
 ```
 Al embarcar el último pedido, la planta se detiene y espera el cierre (no castiga por no estar viendo).
 
@@ -56,6 +56,7 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 - ✅ Bloque 14: construir con el mouse. Clic selecciona máquina o banda (panel con estado, ciclo, merma, operador y bandas); arrastrar mueve, con sombra verde o roja; jalar el triángulo de salida hasta otra máquina conecta; "Guardar en bodega" regresa la máquina a "Por colocar" (bloqueado si es la única de su tipo); colocar desde bodega con sombra; Esc cancela.
 - ✅ Bloque 15: la tienda vende máquinas y contrata operadores; "Ver planta" desde la tienda y el cierre (ahí colocas lo comprado; la planta no corre fuera de su fase); al embarcar el último lote te quedas viendo la planta con "Ir al cierre"; resumen "Mientras no estabas…" al abrir o volver a la pestaña (desde 5 min fuera; con el pánico puesto espera a que lo quites); título `63 % · Partida Doble` / `🔴 1 · Partida Doble`; hoja "Producción" en el pánico, que se refresca sola.
 - ✅ Integración de main (PR #7): comodín de arranque, meta del mes 1 en 250, montos redondos, hermanas del folio, marca "cuadra" y pantalla de cobro. La planta ya genera montos redondos: pedidos, compras, merma y nómina van en múltiplos de 5 entre 5 y 30, y el IVA de 1 a 3; pagos y cobranzas llevan el total exacto de su compra o venta. Bot humano compartido en `scripts/bots.ts` (`SIM_BOT=humano npm run sim`); con planta: [79,73,69,81,78,59,82,83,47,89,91,65] % aprobados por mes. Dueño subido a ×6 (de ×4) porque con planta llegaba a 63–65 %: ahora 50 %.
+- ✅ Tiempo estilo tycoon (pedido de Samuel, GDD §3.6): reloj de juego de 30 días (1 tick = 8 min), Pausa/×1/×2/×3 guardada en la partida, avance por timestamps aunque la pestaña esté en segundo plano (huecos de más de 15 min se recortan), congelado al cerrar (se quitó el progreso offline), estimado de lo que falta en tiempo de juego y real, y barra de fases Tienda → Planta → Cierre para ir y volver entre modos. Guardado v4.
 
 ## Llamadas del builder (corregibles, en `balance.ts`)
 - **Línea inicial** gratis: Almacén MP → Impresora → Suajadora → Pegadora → Embarque, ya conectada, con 3 operadores.
@@ -68,3 +69,23 @@ Al embarcar el último pedido, la planta se detiene y espera el cierre (no casti
 
 ## Fuera de la Fase 2 (Fase 3)
 Fallas, eventos con 🔴, niveles de máquina, caja premium y barnizadora, rasgos de operador, crédito con intereses.
+
+## Planta activa (v0.7, GDD §3) — aprobada por Samuel: Nota de Crédito por retraso, traslado de 1 h, sin pausa automática, orden por dependencias
+
+El orden va por dependencias: primero el ritmo, porque todo lo demás se afina sobre él; luego lo rápido que ya da algo que hacer; al final lo más grande (cola con setups).
+
+| # | Bloque | Qué entra | Prueba clave |
+|---|---|---|---|
+| 16 | Ritmo ÷3 | Ciclos, bandas y tiempos de la planta a un tercio; 1 tick = 24 min de juego; la simulación de balance reporta minutos a ×3 | Línea inicial: mes 1 en ~1,800 ticks (≈10 min a ×3); el mazo no cambia de tamaño |
+| 17 | Comprar y contratar en caliente | `runBuyMachine` / `runHireOperator` en planta (y al verla desde tienda o cierre); sección "Comprar" en el panel de la planta | Comprar en planta descuenta $ y deja la máquina por colocar; sin $ no deja |
+| 18 | Traslado de operadores | Reasignar tarda 1 h de juego, sin operador en ninguna de las dos máquinas | Durante el traslado las dos máquinas se paran; después trabaja la nueva |
+| 19 | Perilla de ritmo | Cuidadoso / Normal / Forzado por máquina (ciclo, merma, desgaste); selector en el panel de la máquina y marca en la nave | Forzado termina antes y merma más (con semilla fija); el mazo trae más cartas de merma |
+| 20 | Desgaste y mantenimiento preventivo | Desgaste 0–100 % que sube la merma; botón "Mantenimiento" (para ~4 h de juego y genera carta chica) | Con mantenimiento a tiempo, menos merma en el mes; la carta aparece en el mazo |
+| 21 | Fallas | Atasco, tinta mal, descalibrada según desgaste; atender con clic dispara el correctivo (más largo, carta más grande); 🔴 en título, aviso y marca en la nave | Ignorar una falla no rompe nada al instante; atenderla la quita; determinista con semilla |
+| 22 | Tipos de caja, fechas y cola | 3 tipos de caja, fecha compromiso, cola reordenable (arrastrar y ↑/↓), setups por cambio de pedido o tipo; lotes etiquetados con su pedido | Agrupar por tipo ahorra setups; entregar tarde genera una Nota de Crédito ligada a su venta |
+| 23 | Eventos | Pedido urgente (aceptar/rechazar), cartón más caro, falta un operador; 2–3 por mes | Aceptar el urgente suma un pedido; rechazarlo no; cada evento cambia sus cartas |
+| 24 | Balance y bot de planta | El bot de la simulación usa perillas y mantenimiento de forma simple; se revisa el % de aprobación del cierre con el mazo nuevo y la duración por mes | Mes 1 ≈10 min a ×3; jefes ~50 % con bot humano |
+
+**Estado:** ✅ 16 (mes 1 en 9.7 min a ×3 con bot humano; mes 6: 12.3, mes 12: 16.0; mazo igual, ~42 cartas en el mes 1; aprobados [79,72,64,74,80,58,86,83,44,90,88,46] %).
+
+Cada bloque trae sus pruebas primero, su migración de guardado cuando cambia la forma del estado, una revisión en Playwright a 1366×768 y su commit.

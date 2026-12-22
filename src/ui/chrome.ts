@@ -7,6 +7,7 @@ import { JOKERS } from '../data/jokers';
 import { MESES } from '../data/months';
 import { REFORMS } from '../data/reforms';
 import { esc, money } from './html';
+import { phaseBar, type View } from './phaseBar';
 
 export { MESES };
 
@@ -15,7 +16,8 @@ export function anio(ejercicio: number): number {
   return 2026 + ejercicio;
 }
 
-export function topbar(run: RunState): string {
+/** Barra superior; en tienda, planta y cierre lleva debajo la barra de fases (`view` = qué pantalla se ve). */
+export function topbar(run: RunState, view?: View): string {
   const boss = run.closing?.boss ? BOSSES[run.closing.boss] : null;
   return `
     <header class="topbar">
@@ -29,7 +31,8 @@ export function topbar(run: RunState): string {
       <span class="dato">Utilidad <b>${money(run.wallet.money)}</b></span>
       <span class="dato">Deuda <b>${money(run.debt)}</b></span>
       <button type="button" class="btn chico menu-btn" data-action="open-menu" title="Copiar, pegar, exportar o empezar una nueva partida">Menú</button>
-    </header>`;
+    </header>
+    ${run.phase === 'tienda' || run.phase === 'planta' || run.phase === 'cierre' ? phaseBar(run, view ?? run.phase) : ''}`;
 }
 
 export function jokerCounter(j: JokerInstance): string {

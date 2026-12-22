@@ -159,7 +159,8 @@ it('simulación con la planta', () => {
         ` mano/meta ${med(handRatio[k])}` +
         ` cartas ${med(deck[k], 0)} (${pct(deck[k], 0.1)}–${pct(deck[k], 0.9)})` +
         ` aclarar ${med(aclarar[k], 0)}` +
-        ` min ${med(minutes[k], 0)} (${pct(minutes[k], 0.1)}–${pct(minutes[k], 0.9)})`,
+        ` min a ×1 ${med(minutes[k], 0)} (${pct(minutes[k], 0.1)}–${pct(minutes[k], 0.9)})` +
+        ` · a ×3 ${med(minutes[k].map((x) => x / 3), 1)}`,
     );
   }
 }, 1800000);

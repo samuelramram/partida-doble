@@ -18,9 +18,9 @@ describe('simulación de la planta', () => {
   it('la línea inicial saca cajas al ritmo de su cuello de botella', () => {
     const { events } = runTicks(newRuntime(layout, 1), layout, { staffed: allStaffed, demand: Infinity }, 3600, sinMerma);
     const cajas = count(events, 'embarcado');
-    // la pegadora (170 s) manda: ~21 por hora menos el arranque de la línea
-    expect(cajas).toBeGreaterThanOrEqual(15);
-    expect(cajas).toBeLessThanOrEqual(21);
+    // la pegadora (57 s) manda: ~63 por hora menos el arranque de la línea
+    expect(cajas).toBeGreaterThanOrEqual(55);
+    expect(cajas).toBeLessThanOrEqual(63);
     expect(count(events, 'merma')).toBe(0);
   });
 
