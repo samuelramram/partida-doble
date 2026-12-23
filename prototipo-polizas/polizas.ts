@@ -1,52 +1,63 @@
-// PROTOTIPO DESECHABLE: las cartas del día y cuánto paga una póliza. Usa el cuadre y los tipos de póliza del juego real.
-import { makeCard, uglyAmount, type Card } from '../src/core/cards';
-import { evaluateHand } from '../src/core/hand';
-import { polizaShape, scoreHand } from '../src/core/scoring';
-import { sumSide } from '../src/core/transactions';
-import type { PolizaId } from '../src/data/polizas';
+// PROTOTIPO DESECHABLE: dominó de partida doble. Cada movimiento es una ficha: de dónde sale (abono) y a dónde entra (cargo).
+// Se conectan cuando el lado que sale de una es el que entra de la anterior. Nada que sumar: más larga la cadena, más paga.
+export const LADOS = {
+  proveedores: { name: 'Proveedores', color: '#8f5c10' },
+  inventario: { name: 'Inventario', color: '#5a3e8a' },
+  clientes: { name: 'Clientes', color: '#1f4e8c' },
+  bancos: { name: 'Bancos', color: '#2f6b3a' },
+  sueldos: { name: 'Sueldos', color: '#56636b' },
+  socios: { name: 'Socios', color: '#a33a6b' },
+} as const;
+export type Lado = keyof typeof LADOS;
+export const FICHAS = {
+  compra: { name: 'Compra', de: 'proveedores', a: 'inventario' },
+  venta: { name: 'Venta', de: 'inventario', a: 'clientes' },
+  cobranza: { name: 'Cobranza', de: 'clientes', a: 'bancos' },
+  pago: { name: 'Pago', de: 'bancos', a: 'proveedores' },
+  nomina: { name: 'Nómina', de: 'bancos', a: 'sueldos' },
+  prestamo: { name: 'Préstamo', de: 'socios', a: 'bancos' },
+} as const satisfies Record<string, { name: string; de: Lado; a: Lado }>;
+export type Tipo = keyof typeof FICHAS;
+export interface Ficha { id: string; tipo: Tipo | 'reclamo'; val: number }
 
-export type { Card, PolizaId };
-export { makeCard, uglyAmount, polizaShape, sumSide };
-
-/** Puntos que valen $1. */
-export const RATE = 5;
-export const CHAROLA = 12;
+export const CABEN = 7;
+export const MAX = 5;
 export const ACLARAR = 10;
-/** Aquí la perfecta sale con una venta y una compra completas; con ×8 siempre ganaría. El ciclo sube porque hay que esperarlo un día. */
-export const MULT: Partial<Record<PolizaId, number>> = { perfecta: 4, ciclo: 6 };
+/** Multiplicador según cuántas fichas conectaste. */
+export const POR = [0, 1, 1.5, 2, 3, 4];
+/** Si la cadena regresa a donde empezó, se suma esto al multiplicador. */
+export const VUELTA = 2;
+export const de = (f: Ficha): Lado | null => (f.tipo === 'reclamo' ? null : FICHAS[f.tipo].de);
+export const a = (f: Ficha): Lado | null => (f.tipo === 'reclamo' ? null : FICHAS[f.tipo].a);
+export const conecta = (x: Ficha, y: Ficha) => a(x) !== null && a(x) === de(y);
+export const daVuelta = (c: readonly Ficha[]) => c.length >= 3 && conecta(c[c.length - 1], c[0]);
 
-interface Hand { cards: readonly Card[]; poliza: PolizaId; quedan: number; racha: number }
-interface Tally { chips: number; mult: number }
-export interface PoliticaDef { name: string; carta: string; nave: string; fx?: (h: Hand, t: Tally) => boolean }
-const count = (h: Hand, f: (c: Card) => boolean) => h.cards.filter(f).length;
-const add = (n: number, f: (n: number) => void) => { if (n > 0) f(n); return n > 0; };
+export interface Ctx { mejoras: readonly Politica[]; enMano: number; racha: number; extra: number }
+export interface PoliticaDef { name: string; carta: string; nave: string; val?: (f: Ficha, c: Ctx) => number; mas?: (c: readonly Ficha[], x: Ctx) => number; por?: (c: readonly Ficha[]) => number }
+const si = (f: Ficha, ...t: Tipo[]) => (t as string[]).includes(f.tipo);
 export const POLITICAS = {
-  cobrador: { name: 'Cobrador implacable', carta: 'Cada Bancos en cargo da +15 fichas', nave: 'pegadoras con 25 % más fuerza', fx: (h, t) => add(count(h, (c) => c.account === 'bancos' && c.side === 'C'), (n) => { t.chips += 15 * n; }) },
-  cfdi: { name: 'CFDI al día', carta: 'Cada carta de IVA da +10 fichas', nave: 'impresoras con 25 % más fuerza', fx: (h, t) => add(count(h, (c) => c.account === 'ivaAcreditable' || c.account === 'ivaTrasladado'), (n) => { t.chips += 10 * n; }) },
-  filo: { name: 'Suaje alemán', carta: 'Pólizas de 5 o 6 cartas valen ×1.5', nave: 'suajadoras con 25 % más fuerza', fx: (h, t) => add(h.cards.length >= 5 ? 1 : 0, () => { t.mult *= 1.5; }) },
-  proveedor: { name: 'Compadre proveedor', carta: 'Las pólizas con Proveedores valen ×1.5', nave: 'máquinas y niveles 15 % más baratos', fx: (h, t) => add(count(h, (c) => c.account === 'proveedores'), () => { t.mult *= 1.5; }) },
-  vendedor: { name: 'Vendedor estrella', carta: 'Las pólizas con Ventas ganan +2 mult', nave: 'cada caja lista paga $1 más', fx: (h, t) => add(count(h, (c) => c.account === 'ventas'), () => { t.mult += 2; }) },
-  banda: { name: 'Con calmita', carta: '+1 mult por cada 2 cartas que te guardes', nave: 'la banda va 10 % más lenta', fx: (h, t) => add(Math.floor(h.quedan / 2), (n) => { t.mult += n; }) },
-  extension: { name: 'Extensiones de tianguis', carta: '+25 fichas si usas 4 cuentas distintas o más', nave: 'todas las máquinas alcanzan más lejos', fx: (h, t) => add(new Set(h.cards.map((c) => c.account)).size >= 4 ? 1 : 0, () => { t.chips += 25; }) },
-  union: { name: 'Trabajo en equipo', carta: '×1.5 si juntas dos folios o más', nave: 'máquina junto a otra distinta va 15 % más rápida', fx: (h, t) => add(new Set(h.cards.map((c) => c.txId)).size >= 2 ? 1 : 0, () => { t.mult *= 1.5; }) },
-  godin: { name: 'Godín de 20 años', carta: '+1 mult por cada día seguido sin reclamos', nave: 'contadores con 50 % más fuerza', fx: (h, t) => add(h.racha, (n) => { t.mult += n; }) },
-  quincena: { name: 'Viernes de quincena', carta: 'Las pólizas con Sueldos valen ×2', nave: 'recuperas 1 de reputación al día', fx: (h, t) => add(count(h, (c) => c.account === 'sueldos'), () => { t.mult *= 2; }) },
-  caja: { name: 'Anticipo', carta: '$60 ahorita', nave: 'nada más, pero son $60' },
-  disculpa: { name: 'Canasta navideña', carta: 'Recuperas 5 de reputación', nave: 'nada más, pero sabe a pavo' },
+  cobrador: { name: 'Cobrador implacable', carta: 'Cada cobranza vale $15 más', nave: 'pegadoras con 25 % más fuerza', val: (f) => (si(f, 'cobranza') ? 15 : 0) },
+  cfdi: { name: 'Compras a crédito', carta: 'Cada compra vale $15 más', nave: 'impresoras con 25 % más fuerza', val: (f) => (si(f, 'compra') ? 15 : 0) },
+  filo: { name: 'Suaje alemán', carta: 'Cadenas de 3 fichas o más suman ×0.5', nave: 'suajadoras con 25 % más fuerza', por: (c) => (c.length >= 3 ? 0.5 : 0) },
+  proveedor: { name: 'Compadre proveedor', carta: 'Cada pago vale $15 más', nave: 'máquinas y niveles 15 % más baratos', val: (f) => (si(f, 'pago') ? 15 : 0) },
+  vendedor: { name: 'Vendedor estrella', carta: 'Cada venta vale $10 más', nave: 'cada caja lista paga $1 más', val: (f) => (si(f, 'venta') ? 10 : 0) },
+  banda: { name: 'Con calmita', carta: '$6 por cada ficha que te guardes', nave: 'la banda va 10 % más lenta', mas: (c, x) => (x.enMano - c.length) * 6 },
+  extension: { name: 'Extensiones de tianguis', carta: 'Te caben 2 fichas más', nave: 'todas las máquinas alcanzan más lejos' },
+  union: { name: 'Dar la vuelta', carta: 'Cerrar el círculo suma otro ×1', nave: 'máquina junto a otra distinta va 15 % más rápida', por: (c) => (daVuelta(c) ? 1 : 0) },
+  godin: { name: 'Godín de 20 años', carta: '$6 por cada día seguido sin reclamos', nave: 'contadores con 50 % más fuerza', mas: (_c, x) => x.racha * 6 },
+  quincena: { name: 'Viernes de quincena', carta: 'Cada nómina vale $25 más', nave: 'recuperas 1 de reputación al día', val: (f) => (si(f, 'nomina') ? 25 : 0) },
+  caja: { name: 'Anticipo', carta: '$60 ahorita', nave: '' },
+  disculpa: { name: 'Canasta navideña', carta: 'Recuperas 5 de reputación', nave: '' },
 } satisfies Record<string, PoliticaDef>;
 export type Politica = keyof typeof POLITICAS;
 
-export interface Valor { cuadra: boolean; sumC: number; sumA: number; poliza: PolizaId | null; chips: number; mult: number; pts: number; money: number; activas: Politica[] }
-export function valor(cards: readonly Card[], ctx: { mejoras: readonly Politica[]; enMano: number; racha: number; extra?: number }): Valor {
-  const ev = evaluateHand(cards);
-  const base = scoreHand(ev), sumC = sumSide(cards, 'C'), sumA = sumSide(cards, 'A');
-  if (!base.poliza) return { cuadra: false, sumC, sumA, poliza: polizaShape(cards), chips: 0, mult: 0, pts: 0, money: 0, activas: [] };
-  const t: Tally = { chips: base.chips, mult: MULT[base.poliza] ?? base.mult };
-  const h: Hand = { cards, poliza: base.poliza, quedan: ctx.enMano - cards.length, racha: ctx.racha };
-  // Primero lo que suma y luego lo que multiplica, para que el orden en que las compraste no te perjudique
-  const activas: Politica[] = [];
-  const isX = (m: Politica) => ['filo', 'proveedor', 'union', 'quincena'].includes(m);
-  for (const m of [...ctx.mejoras].sort((a, b) => Number(isX(a)) - Number(isX(b)))) if ((POLITICAS[m] as PoliticaDef).fx?.(h, t)) activas.push(m);
-  const pts = Math.floor((sumC + t.chips) * t.mult);
-  return { cuadra: true, sumC, sumA, poliza: base.poliza, chips: t.chips, mult: t.mult, pts, money: Math.round((pts / RATE) * (ctx.extra ?? 1)), activas };
+const defs = (c: Ctx) => c.mejoras.map((m) => POLITICAS[m] as PoliticaDef);
+export const valeFicha = (f: Ficha, c: Ctx) => f.val + defs(c).reduce((n, p) => n + (p.val?.(f, c) ?? 0), 0);
+export interface Pago { ok: boolean; suma: number; por: number; vuelta: boolean; money: number }
+export function paga(c: readonly Ficha[], x: Ctx): Pago {
+  const ok = c.length >= 1 && c.length <= MAX && c.every((f, i) => f.tipo !== 'reclamo' && (i === 0 || conecta(c[i - 1], f)));
+  if (!ok) return { ok, suma: 0, por: 0, vuelta: false, money: 0 };
+  const suma = c.reduce((n, f) => n + valeFicha(f, x), 0) + defs(x).reduce((n, p) => n + (p.mas?.(c, x) ?? 0), 0), vuelta = daVuelta(c);
+  const por = POR[c.length] + (vuelta ? VUELTA : 0) + defs(x).reduce((n, p) => n + (p.por?.(c) ?? 0), 0);
+  return { ok, suma, por, vuelta, money: Math.round(suma * por * x.extra) };
 }

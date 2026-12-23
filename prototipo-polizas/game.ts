@@ -2,8 +2,7 @@
 // Los pliegos avanzan al camión y las máquinas (torres) los terminan antes.
 // Lógica sin DOM y determinista con semilla; los bots de `bots.sim.ts` juegan lo mismo que una persona.
 import { Rng } from '../src/core/rng';
-import { buildTransaction, roundAmount } from '../src/core/transactions';
-import { ACLARAR, CHAROLA, makeCard, POLITICAS, uglyAmount, valor, type Card, type Politica, type PolizaId, type Valor } from './polizas';
+import { ACLARAR, CABEN, paga, POLITICAS, type Ctx, type Ficha, type Pago, type Politica } from './polizas';
 
 export const W = 14;
 export const H = 9;
@@ -71,19 +70,19 @@ export type Mejora = Politica;
 export interface Box { id: number; tipo: Tipo; d: number; needs: [Job, number][]; max: number; pay: number; slow: number; done: boolean }
 export interface Tower { id: number; kind: Kind; x: number; y: number; lvl: 1 | 2 | 3; rama: Rama | null; cd: number; closed: number; spent: number; made: number; aim: 'primera' | 'ultima' }
 export interface Game {
-  v: 1; seed: number; rng: number; tick: number; map: number; day: number; money: number; rep: number; running: boolean;
+  v: 2; seed: number; rng: number; tick: number; map: number; day: number; money: number; rep: number; running: boolean;
   queue: { at: number; tipo: Tipo }[]; t0: number; boxes: Box[]; towers: Tower[]; uid: number;
   mejoras: Mejora[]; oferta: Mejora[] | null; ok: number; bad: number; failJob: Partial<Record<Job, number>>; over: 'gano' | 'perdio' | null; extra: boolean;
   /** Cartas en la charola, y si toca jugar póliza. */
-  mano: Card[]; mesa: boolean; hoy: Partial<Record<Tipo, number>>; malas: number; racha: number; porCobrar: { tx: string; total: number } | null;
-  jugadas: { day: number; poliza: PolizaId | null; money: number; seg: number }[]; perdidas: number;
+  mano: Ficha[]; mesa: boolean; hoy: Partial<Record<Tipo, number>>; malas: number; racha: number; 
+  jugadas: { day: number; largo: number; vuelta: boolean; money: number; seg: number }[]; perdidas: number;
 }
 export type Fx = { type: 'hit'; from: number; to: number; job: Job } | { type: 'lista'; id: number; pay: number; d: number } | { type: 'reclamo'; id: number; hurt: number; job: Job } | { type: 'fin' };
 
 export function newGame(seed: number, map = seed % MAPS.length): Game {
-  return { v: 1, seed, rng: seed >>> 0, tick: 0, map, day: 1, money: 105, rep: REP, running: false, queue: [], t0: 0, boxes: [], towers: [], uid: 1,
+  return { v: 2, seed, rng: seed >>> 0, tick: 0, map, day: 1, money: 105, rep: REP, running: false, queue: [], t0: 0, boxes: [], towers: [], uid: 1,
     mejoras: [], oferta: null, ok: 0, bad: 0, failJob: {}, over: null, extra: false,
-    mano: [], mesa: false, hoy: {}, malas: 0, racha: 0, porCobrar: null, jugadas: [], perdidas: 0 };
+    mano: [], mesa: false, hoy: {}, malas: 0, racha: 0, jugadas: [], perdidas: 0 };
 }
 
 // ---------- días ----------
@@ -110,7 +109,7 @@ export function plan(day: number): [Tipo, number][] {
   return mix;
 }
 /** Cuánto más trabajo trae cada caja según el día. */
-export const hard = (day: number) => (1 + 0.15 * (day - 1)) * (day > DAYS ? 1.14 ** (day - DAYS) : 1);
+export const hard = (day: number) => (1 + 0.21 * (day - 1)) * (day > DAYS ? 1.14 ** (day - DAYS) : 1);
 const GAP: Record<Tipo, number> = { recta: 26, exhibidor: 28, mini: 12, fondo: 34, premium: 32, inspector: 50, sat: 80, dueno: 90 };
 
 export function startDay(g: Game): void {
@@ -126,43 +125,36 @@ export function startDay(g: Game): void {
 }
 export const dayBonus = (day: number) => 22 + day * 4;
 
-/** Monto de la venta que deja un tipo de caja según cuántas salieron listas (0 si ninguna). */
-export function ventaDe(tipo: Tipo, listas: number, total: number): number {
-  const lleno = roundAmount(total * TIPOS[tipo].pay * 0.7);
-  return listas > 0 ? roundAmount((lleno * listas) / total) : 0;
-}
+/** Cuánto vale la venta que deja un tipo de caja según cuántas salieron listas (0 si ninguna). */
+export const ventaDe = (tipo: Tipo, listas: number, total: number) => (listas > 0 ? Math.max(5, Math.round((TIPOS[tipo].pay * 0.55 * Math.min(listas, total)) / 5) * 5) : 0);
 export const vende = (t: Tipo) => TIPOS[t].needs[0][0] !== 'C';
-/** Cartas de fin de día: ventas, la cobranza de ayer (si ese cliente paga), un gasto y, si hubo reclamos, un estorbo. */
+export const caben = (g: Game) => CABEN + (g.mejoras.includes('extension') ? 2 : 0);
+/** Fichas de fin de día: hasta dos ventas, dos movimientos de oficina y, si hubo reclamos, un estorbo. */
 function repartir(g: Game): void {
-  const rng = new Rng(g.rng), d = g.day, nuevas: Card[] = [];
-  const ventas = plan(d).filter(([t]) => vende(t)).map(([t, n]) => ventaDe(t, g.hoy[t] ?? 0, n)).filter((n) => n > 0).sort((a, b) => b - a).slice(0, 2)
-    .map((n, i) => buildTransaction('venta', `d${d}v${i}`, n));
-  for (const v of ventas) nuevas.push(...v.cards);
-  if (g.porCobrar) nuevas.push(...buildTransaction('cobranza', `d${d}c`, g.porCobrar.total, { linkTx: g.porCobrar.tx }).cards);
-  if (d % 2 === 0) nuevas.push(...buildTransaction('compra', `d${d}k`, rng.int(2, 6) * 5).cards);
-  else nuevas.push(...buildTransaction('nomina', `d${d}n`, roundAmount(Math.ceil(g.towers.length / 2) * 5)).cards);
-  const espera = g.porCobrar?.tx, v = ventas[0];
-  // No todos los clientes pagan: cuando pagan, la carta lo dice y conviene pensar si esperas
-  const paga = rng.next() < 0.55 && (d !== DAYS - 1 || g.extra); // el último día ya no hay póliza
-  g.porCobrar = v && paga ? { tx: v.id, total: v.cards[0].amount } : null;
-  if (g.malas && g.mano.filter((c) => c.origin === 'aclarar').length < 3) nuevas.push(makeCard(`d${d}x`, 'diferenciaPorAclarar', rng.next() < 0.5 ? 'C' : 'A', uglyAmount(5 + g.malas), { origin: 'aclarar' }));
+  const rng = new Rng(g.rng), d = g.day, val = 5 * Math.round((8 + d * 1.6) / 5);
+  const nuevas: Ficha[] = plan(d).filter(([t]) => vende(t)).map(([t, n]) => ventaDe(t, g.hoy[t] ?? 0, n)).filter((n) => n > 0).sort((a, b) => b - a).slice(0, 2)
+    .map((n, i) => ({ id: `d${d}v${i}`, tipo: 'venta', val: n }));
+  const bolsa = rng.shuffle(['compra', 'compra', 'cobranza', 'cobranza', 'pago', 'pago', 'nomina', 'prestamo'] as const).filter((t, i, l) => l.indexOf(t) === i);
+  // Seguido llega lo que no tienes: así dar la vuelta es difícil, pero no de suerte
+  if (rng.next() < 0.7) bolsa.sort((p, q) => Number(g.mano.some((c) => c.tipo === p)) - Number(g.mano.some((c) => c.tipo === q)));
+  for (const tipo of bolsa.slice(0, 2)) nuevas.push({ id: `d${d}${tipo}`, tipo, val });
+  if (g.malas && g.mano.filter((c) => c.tipo === 'reclamo').length < 3) nuevas.push({ id: `d${d}x`, tipo: 'reclamo', val: 0 });
   g.mano.push(...nuevas); g.rng = rng.state;
-  // Si no caben, se archivan las más viejas (los estorbos no se van solos; la venta que está por cobrarse no se toca)
-  while (g.mano.length > CHAROLA) { g.mano.splice(g.mano.findIndex((c) => c.origin !== 'aclarar' && c.txId !== espera && c.linkTx !== espera && c.txId !== g.porCobrar?.tx), 1); g.perdidas++; }
+  // Si no caben, se van las más viejas (los reclamos no se van solos)
+  while (g.mano.length > caben(g)) { g.mano.splice(g.mano.findIndex((c) => c.tipo !== 'reclamo'), 1); g.perdidas++; }
   g.mesa = true;
 }
-export const contexto = (g: Game) => ({ mejoras: g.mejoras, enMano: g.mano.length, racha: g.racha, extra: g.towers.some((x) => x.kind === 'contador' && x.rama === 'b') ? 1.15 : 1 });
-/** Juega la póliza del día (o nada, con lista vacía) y cobra. */
-export function jugar(g: Game, ids: readonly string[], seg = 0): Valor | null {
+export const contexto = (g: Game): Ctx => ({ mejoras: g.mejoras, enMano: g.mano.length, racha: g.racha, extra: g.towers.some((x) => x.kind === 'contador' && x.rama === 'b') ? 1.15 : 1 });
+/** Cobra la cadena, en ese orden (o nada, con lista vacía). */
+export function jugar(g: Game, ids: readonly string[], seg = 0): Pago | null {
   if (!g.mesa) throw new Error('Ahorita no hay póliza');
-  let v: Valor | null = null;
+  let v: Pago | null = null;
   if (ids.length) {
-    const cards = g.mano.filter((c) => ids.includes(c.id));
-    v = valor(cards, contexto(g));
-    if (!v.cuadra) throw new Error('No cuadra');
+    v = paga(ids.map((id) => g.mano.find((c) => c.id === id)!), contexto(g));
+    if (!v.ok) throw new Error('No conecta');
     g.money += v.money; g.mano = g.mano.filter((c) => !ids.includes(c.id));
   }
-  g.jugadas.push({ day: g.day - 1, poliza: v?.poliza ?? null, money: v?.money ?? 0, seg }); g.mesa = false;
+  g.jugadas.push({ day: g.day - 1, largo: ids.length, vuelta: v?.vuelta ?? false, money: v?.money ?? 0, seg }); g.mesa = false;
   return v;
 }
 export function aclarar(g: Game, id: string): void {

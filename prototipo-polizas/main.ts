@@ -2,8 +2,6 @@
 import './style.css';
 import * as G from './game';
 import * as P from './polizas';
-import { ACCOUNTS } from '../src/data/accounts';
-import { POLIZAS, POLIZA_BY_ID } from '../src/data/polizas';
 
 const CELL = 52, SAVE = 'partida-doble-prototipo-polizas', BEST = `${SAVE}-record`;
 const INK = { g: '#1e2a33', s: '#56636b', f: '#fbfcf8', r: '#c9d6c5', b: '#dfe6da', ok: '#2f6b3a', bad: '#b3261e', sel: '#1f4e8c', carton: '#c49a62', carton2: '#a57c45' };
@@ -20,7 +18,7 @@ const kick = new Map<number, number>();
 let today = { ok: 0, money: 0, fail: {} as Partial<Record<G.Job, number>> };
 let resumenDia = '';
 let moviendo: number | null = null, picks: string[] = [], segs = 0;
-let cobro: { cards: P.Card[]; v: P.Valor; at: number } | null = null, saltada = false;
+let cobro: { cards: P.Ficha[]; v: P.Pago; at: number } | null = null, saltada = false;
 
 $('#app').innerHTML = `<div class="top"><span class="dia" id="dia"></span><span class="money" id="money"></span>
   <span class="rep" id="rep"><span>Reputación</span><span class="b"><i></i></span><b></b></span>
@@ -33,7 +31,7 @@ const ctx = canvas.getContext('2d')!; ctx.scale(dpr, dpr);
 const FONT = getComputedStyle(document.body).fontFamily;
 
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(g)); } catch { /* se juega igual sin guardar */ } };
-const load = (): G.Game | null => { try { const s = JSON.parse(localStorage.getItem(SAVE) ?? 'null') as G.Game | null; return s?.v === 1 ? s : null; } catch { return null; } };
+const load = (): G.Game | null => { try { const s = JSON.parse(localStorage.getItem(SAVE) ?? 'null') as G.Game | null; return s?.v === 2 ? s : null; } catch { return null; } };
 function start(): void {
   g = G.newGame(Math.floor(Math.random() * 1e9)); buying = null; sel = null; moviendo = null; picks = []; segs = 0; cobro = null; shots = []; floats = []; resumenDia = ''; acc = 0; clean(); setSpeed(1); save(); paint();
 }
@@ -84,49 +82,58 @@ function panelHtml(): string {
       ${t.lvl === 2 ? (['a', 'b'] as G.Rama[]).map((r) => `<button class="opt" data-rama="${r}" ${poor ? 'disabled' : ''}><b>${k[r][0]} por $${c}</b>${k[r][1]}</button>`).join('') : ''}
       <div class="row">${k.job ? `<button data-act="aim">Atiende ${t.aim === 'primera' ? 'a la más adelantada' : 'a la más atrasada'}</button>` : ''}${g.running ? '' : '<button data-act="mover">Mover gratis</button>'}<button data-act="vender">Vender por $${G.sellValue(t)}</button><button data-act="soltar">Cerrar</button></div></section>`);
   }
-  if (g.oferta) out.push(`<section><h2>Elige una política</h2><p class="muted">Dura todo el mes y sirve en tus pólizas y en la nave.</p>${g.oferta.map((m) => `<button class="opt" data-mejora="${m}"><b>${G.MEJORAS[m].name}</b>${dos(m)}</button>`).join('')}</section>`);
+  if (g.oferta) out.push(`<section><h2>Elige una política</h2><p class="muted">Dura todo el mes y sirve en tus fichas y en la nave.</p>${g.oferta.map((m) => `<button class="opt" data-mejora="${m}"><b>${G.MEJORAS[m].name}</b>${dos(m)}</button>`).join('')}</section>`);
   if (!g.over) {
-    const list = G.plan(g.day).map(([k, n]) => { const T = G.TIPOS[k], full = G.ventaDe(k, n, n), van = g.running ? G.ventaDe(k, g.hoy[k] ?? 0, n) : full; return `<div class="lote"><span class="n">${n}</span><span><b>${T.name}</b><span class="muted">${T.text}</span><br>${jobs(T.needs)}${G.vende(k) ? ` <span class="deja">${g.running ? `venta: ${van} de ${full}` : `deja venta de ${full}`}</span>` : ''}</span></div>`; }).join('');
+    const list = G.plan(g.day).map(([k, n]) => { const T = G.TIPOS[k], full = G.ventaDe(k, n, n), van = g.running ? G.ventaDe(k, g.hoy[k] ?? 0, n) : full; return `<div class="lote"><span class="n">${n}</span><span><b>${T.name}</b><span class="muted">${T.text}</span><br>${jobs(T.needs)}${G.vende(k) ? ` <span class="deja">${g.running ? `venta: $${van} de $${full}` : `deja venta de $${full}`}</span>` : ''}</span></div>`; }).join('');
     out.push(`<section>${!g.running ? resumenDia : ''}<h2>${g.running ? `Día ${g.day}: en la banda` : `Día ${g.day}: esto te va a llegar`}</h2>${list}
-      ${g.running ? '' : `<button class="primary" data-act="empezar" ${g.oferta ? 'disabled' : ''}>${g.oferta ? 'Primero elige tu política' : `Arrancar el día ${g.day}`}</button>`}</section>`);
+      ${avisos()}${g.running ? '' : `<button class="primary" data-act="empezar" ${g.oferta ? 'disabled' : ''}>${g.oferta ? 'Primero elige tu política' : `Arrancar el día ${g.day}`}</button>`}</section>`);
   }
   const m = g.mejoras.filter((x) => x !== 'caja' && x !== 'disculpa');
   if (m.length) out.push(`<section><h2>Políticas activas todo el mes</h2>${m.map((x) => `<p><b>${G.MEJORAS[x].name}.</b> ${dos(x)}</p>`).join('')}</section>`);
   return out.join('');
 }
-const dos = (m: G.Mejora) => { const q = P.POLITICAS[m]; return m === 'caja' || m === 'disculpa' ? `${q.carta}.` : `<span class="dos"><i>Pólizas</i>${q.carta}.</span><span class="dos"><i>Nave</i>${q.nave[0].toUpperCase()}${q.nave.slice(1)}.</span>`; };
-const elegidas = () => g.mano.filter((c) => picks.includes(c.id));
-const actual = () => (cobro ? cobro.v : P.valor(elegidas(), G.contexto(g)));
-const nombre = (p: P.PolizaId) => POLIZA_BY_ID[p].name;
-/** Panel derecho en la mesa: cómo se paga cada tipo y qué políticas están jalando. */
-function mesaPanel(): string {
-  const v = actual(), pol = g.mejoras.filter((x) => x !== 'caja' && x !== 'disculpa');
-  return `<section>${resumenDia}</section>${pol.length ? `<section><h2>Tus políticas</h2>${pol.map((x) => `<p class="${v.activas.includes(x) ? 'jala' : ''}"><b>${P.POLITICAS[x].name}:</b> ${P.POLITICAS[x].carta}.</p>`).join('')}</section>` : ''}
-    <section><h2>Qué paga más</h2><table class="tabla tipos">${[...POLIZAS].sort((a, b) => (P.MULT[b.id] ?? b.mult) - (P.MULT[a.id] ?? a.mult)).map((p) => `<tr class="${v.poliza === p.id ? 'hoy' : ''}"><td><b>${p.name}</b><span class="muted">${p.rule}</span></td><td>+${p.chips} fichas<br>×${P.MULT[p.id] ?? p.mult}</td></tr>`).join('')}</table></section>`;
+/** Qué trabajo piden hoy sin máquina que lo haga, y qué llega mañana. */
+function avisos(): string {
+  const hay = new Set(g.towers.map((t) => G.KINDS[t.kind].job)), pide = (d: number) => [...new Set(G.plan(d).flatMap(([k]) => G.TIPOS[k].needs.map((n) => n[0])))].filter((j) => !hay.has(j));
+  const maq = (js: G.Job[]) => js.map((j) => G.KINDS[G.KIND_IDS.find((k) => G.KINDS[k].job === j)!].name.toLowerCase()).join(', ');
+  const hoy = pide(g.day), man = g.day < G.DAYS || g.extra ? pide(g.day + 1).filter((j) => !hoy.includes(j)) : [];
+  return `${hoy.length ? `<p class="bad aviso">Hoy te falta: ${maq(hoy)}.</p>` : ''}${man.length && g.day > 1 ? `<p class="aviso"><b>Mañana vas a ocupar: ${maq(man)}.</b></p>` : ''}`;
 }
-const PRE: Record<string, string> = { v: 'Venta', c: 'Cobranza', k: 'Compra', n: 'Nómina' };
-function carta(c: P.Card, on: boolean, fija: boolean): string {
-  const mala = c.origin === 'aclarar', m = c.txId?.match(/^d(\d+)([a-z])(\d?)/);
-  const folio = m ? `${PRE[m[2]]} día ${m[1]}${m[2] === 'v' && m[3] === '1' ? ' bis' : ''}` : 'Reclamo';
-  const manana = c.txId && c.txId === g.porCobrar?.tx, cobra = c.linkTx && g.mano.some((x) => x.txId === c.linkTx);
-  const paga = c.txId && g.mano.some((x) => x.linkTx === c.txId);
-  return `<button type="button" class="carta ${c.side === 'C' ? 'c' : 'a'} ${on ? 'sel' : ''} ${mala ? 'mala' : ''}" data-card="${c.id}" aria-pressed="${on}" ${fija ? 'disabled' : ''}>
-    <span class="fol">${folio}</span><b>${mala ? 'Por aclarar' : ACCOUNTS[c.account].name}</b><span class="monto">${c.amount}</span><span class="lado">${c.side === 'C' ? 'Cargo' : 'Abono'}</span>${manana ? '<span class="tag">Paga mañana</span>' : cobra || paga ? '<span class="tag ya">Arma ciclo</span>' : ''}</button>`;
+const dos = (m: G.Mejora) => { const q = P.POLITICAS[m]; return m === 'caja' || m === 'disculpa' ? `${q.carta}.` : `<span class="dos"><i>Fichas</i>${q.carta}.</span><span class="dos"><i>Nave</i>${q.nave[0].toUpperCase()}${q.nave.slice(1)}.</span>`; };
+const elegidas = () => picks.map((id) => g.mano.find((c) => c.id === id)!);
+const num = (n: number) => String(Math.round(n * 100) / 100);
+/** Panel derecho en la mesa: el circuito del dinero y qué tanto multiplica cada largo. */
+function mesaPanel(): string {
+  const v = cobro ? cobro.v : P.paga(elegidas(), G.contexto(g)), n = cobro ? cobro.cards.length : picks.length, pol = g.mejoras.filter((x) => x !== 'caja' && x !== 'disculpa');
+  const nodo = (l: P.Lado, c: string) => `<span class="nodo ${c}" style="--k:${P.LADOS[l].color}">${P.LADOS[l].name}</span>`;
+  return `<section>${resumenDia}</section><section><h2>Más fichas, más pagan</h2><div class="escala">${[1, 2, 3, 4, 5].map((k) => `<span class="${k === n ? 'hoy' : ''}"><b>×${P.POR[k]}</b>${k} ${k === 1 ? 'ficha' : 'fichas'}</span>`).join('')}</div>
+    <div class="circuito">${nodo('proveedores', 'n1')}<em class="f1">Compra →</em>${nodo('inventario', 'n2')}<em class="f2">Venta ↓</em>${nodo('clientes', 'n3')}<em class="f3">← Cobranza</em>${nodo('bancos', 'n4')}<em class="f4">↑ Pago</em></div>
+    <p class="${v.vuelta ? 'jala' : ''}"><b>Si das toda la vuelta, sumas otro ×${P.VUELTA}.</b></p></section>
+    ${pol.length ? `<section><h2>Tus políticas</h2>${pol.map((x) => `<p><b>${P.POLITICAS[x].name}:</b> ${P.POLITICAS[x].carta}.</p>`).join('')}</section>` : ''}`;
+}
+function ficha(f: P.Ficha, cls: string, fija = false): string {
+  if (f.tipo === 'reclamo') return `<button type="button" class="ficha mala" data-act="aclarar" ${g.money < P.ACLARAR ? 'disabled' : ''}><b>Reclamo</b><span>Nomás estorba.<br>Tirarlo cuesta $${P.ACLARAR}</span></button>`;
+  const d = P.LADOS[P.de(f)!], a = P.LADOS[P.a(f)!];
+  return `<button type="button" class="ficha ${cls}" data-card="${f.id}" ${fija ? 'disabled' : ''} aria-label="${P.FICHAS[f.tipo].name} de $${P.valeFicha(f, G.contexto(g))}: sale de ${d.name}, entra a ${a.name}"><span class="tit"><b>${P.FICHAS[f.tipo].name}</b><strong>$${P.valeFicha(f, G.contexto(g))}</strong></span><span class="lados"><i style="--k:${d.color}">${d.name}</i><i style="--k:${a.color}">${a.name}</i></span></button>`;
+}
+/** Dónde entra una ficha en la cadena: al final, al principio o en ningún lado. */
+function donde(f: P.Ficha): 'fin' | 'ini' | null {
+  const c = elegidas(); if (f.tipo === 'reclamo' || c.length >= P.MAX) return null;
+  return !c.length || P.conecta(c[c.length - 1], f) ? 'fin' : P.conecta(f, c[0]) ? 'ini' : null;
 }
 function mesaHtml(): string {
-  if (cobro) { const v = cobro.v; return `<h2>Póliza registrada</h2><div class="cartas">${cobro.cards.map((c) => carta(c, true, true)).join('')}</div><div class="sello"><b>${nombre(v.poliza!)}</b><span>${v.sumC} + ${v.chips} fichas, por ${num(v.mult)}: ${v.pts} puntos</span><strong>+$${v.money}</strong></div>`; }
-  const v = actual(), n = picks.length, max = Math.max(v.sumC, v.sumA, 1), dif = v.sumC - v.sumA, malas = g.mano.filter((c) => c.origin === 'aclarar');
-  const estado = !n ? 'Elige cartas hasta que cargos y abonos sumen lo mismo. Al tocar una entra todo su folio.' : n > 6 ? 'Máximo 6 cartas por póliza.' : v.cuadra ? `<b>${nombre(v.poliza!)}</b>: ${v.sumC} + ${v.chips} fichas, por ${num(v.mult)}, da ${v.pts} puntos.` : `Te faltan <b>${Math.abs(dif)}</b> en ${dif > 0 ? 'abonos' : 'cargos'}.`;
-  return `<h2>Póliza del día ${g.day - 1}</h2><p class="muted">Lo que cobres aquí es tu dinero para el día ${g.day}. Cada ${P.RATE} puntos valen $1. Lo que no uses se queda; caben ${P.CHAROLA} cartas y se archivan las más viejas.</p>
-    <div class="cartas">${g.mano.map((c) => carta(c, picks.includes(c.id), false)).join('')}</div>
-    <div class="balanza ${v.cuadra ? 'ok' : ''}"><span>Cargos <b>${v.sumC}</b></span><i class="c"><u style="width:${(v.sumC / max) * 100}%"></u></i><i class="a"><u style="width:${(v.sumA / max) * 100}%"></u></i><span><b>${v.sumA}</b> Abonos</span></div>
-    <p class="estado">${estado}</p>
-    <div class="row"><button class="primary" data-act="jugar" ${v.cuadra ? '' : 'disabled'}>${v.cuadra ? `Registrar y cobrar $${v.money}` : 'Registrar póliza'}</button><button data-act="limpiar" ${n ? '' : 'disabled'}>Quitar todas</button>${malas.length ? `<button data-act="aclarar" ${g.money < P.ACLARAR ? 'disabled' : ''}>Tirar un reclamo por $${P.ACLARAR}</button>` : ''}<span class="sp"></span><button data-act="pasar">${saltada ? 'Sí, guardar todo sin cobrar' : 'Hoy no juego'}</button></div>`;
+  if (cobro) { const v = cobro.v; return `<h2>${v.vuelta ? '¡Vuelta completa!' : 'Cobrado'}</h2><div class="cadena">${cobro.cards.map((c) => ficha(c, 'sel', true)).join('')}</div><div class="sello"><strong>+$${v.money}</strong><span>$${v.suma} × ${num(v.por)}</span></div>`; }
+  const c = elegidas(), v = P.paga(c, G.contexto(g)), fin = c.length ? P.a(c[c.length - 1]) : null, resto = g.mano.filter((f) => !picks.includes(f.id));
+  const estado = !c.length ? 'Toca una ficha para empezar.' : v.vuelta ? '<b>Diste toda la vuelta.</b>' : c.length >= P.MAX ? '<b>Cadena al máximo.</b>' : resto.some((f) => donde(f)) ? 'Las fichas resaltadas conectan.' : `Ya nada conecta. ${fin === 'sueldos' ? 'De Sueldos no sale nada.' : ''}`;
+  return `<h2>¿Qué cobras hoy?</h2><p class="muted">Conecta fichas del mismo color. Lo que no uses se queda para mañana; te caben ${G.caben(g)}.</p>
+    <div class="cadena">${c.map((f) => ficha(f, 'sel')).join('')}${c.length < P.MAX ? `<span class="hueco">${c.length ? 'Otra aquí' : 'Tu cadena'}</span>` : ''}</div>
+    <div class="cuenta"><button class="primary" data-act="jugar" ${v.ok ? '' : 'disabled'}>${v.ok ? `Cobrar $${v.money}` : 'Cobrar'}</button><span>${v.ok ? `$${v.suma} × ${num(v.por)}. ` : ''}${estado}</span></div>
+    <h2>Tus fichas</h2><div class="cartas">${resto.map((f) => ficha(f, c.length ? (donde(f) ? 'va' : 'no') : '')).join('')}</div>
+    <div class="row pie"><button data-act="limpiar" ${c.length ? '' : 'disabled'}>Quitar cadena</button><button data-act="pasar">${saltada ? 'Sí, guardar todo sin cobrar' : 'Hoy no cobro'}</button></div>`;
 }
-const num = (n: number) => String(Math.round(n * 100) / 100);
 let cierre = 0;
 function registrar(): void {
-  const cards = elegidas(); if (!P.valor(cards, G.contexto(g)).cuadra) return;
+  const cards = elegidas(); if (!P.paga(cards, G.contexto(g)).ok) return;
   const v = G.jugar(g, picks, Math.round(segs))!; cobro = { cards, v, at: Date.now() }; picks = []; saltada = false; save(); paint();
   clearTimeout(cierre); cierre = window.setTimeout(listo, calm ? 900 : 1500);
 }
@@ -149,8 +156,10 @@ document.addEventListener('click', (e) => {
   const d = b.dataset, t = g.towers.find((x) => x.id === sel);
   if (d.card) {
     const c = g.mano.find((x) => x.id === d.card)!; saltada = false;
-    if (picks.includes(c.id)) picks = picks.filter((x) => x !== c.id);
-    else { const libres = g.mano.filter((x) => x.txId && x.txId === c.txId && !picks.includes(x.id)); picks = [...picks, ...(libres.length && picks.length + libres.length <= 6 ? libres.map((x) => x.id) : [c.id])]; }
+    const at = picks.indexOf(c.id);
+    // Quitar una de en medio rompe la cadena: se van también las que siguen
+    if (at >= 0) picks = at === 0 ? picks.slice(1) : picks.slice(0, at);
+    else { const w = donde(c); if (w === 'fin') picks = [...picks, c.id]; else if (w === 'ini') picks = [c.id, ...picks]; else toast(picks.length >= P.MAX ? 'Máximo 5 fichas' : 'Esa no conecta: los colores no coinciden'); }
     return paint();
   }
   if (d.speed) return setSpeed(Number(d.speed));
@@ -161,7 +170,7 @@ document.addEventListener('click', (e) => {
     case 'empezar': return act(() => { G.startDay(g); if (!speed) setSpeed(1); last = Date.now(); });
     case 'jugar': return registrar();
     case 'limpiar': picks = []; return paint();
-    case 'aclarar': return act(() => { const c = g.mano.find((x) => x.origin === 'aclarar')!; G.aclarar(g, c.id); picks = picks.filter((x) => x !== c.id); });
+    case 'aclarar': return act(() => { const c = g.mano.find((x) => x.tipo === 'reclamo')!; G.aclarar(g, c.id); picks = picks.filter((x) => x !== c.id); });
     case 'pasar': if (!saltada) { saltada = true; return paint(); } saltada = false; picks = []; return act(() => { G.jugar(g, [], Math.round(segs)); });
     case 'mover': moviendo = t!.id; sel = null; return paint();
     case 'subir': return act(() => G.upgrade(g, t!.id));
@@ -189,22 +198,22 @@ function dialog(h: string): void {
   dlg.onclose = () => setSpeed(was || 1);
 }
 function help(): void {
-  dialog(`<h1>Entrega cajas, cuadra la póliza y compra máquinas</h1><ul><li>Los pliegos avanzan solos por la banda. Tus máquinas trabajan los que les pasan cerca.</li>
+  dialog(`<h1>Entrega cajas, conecta fichas y compra máquinas</h1><ul><li>Los pliegos avanzan solos por la banda. Tus máquinas trabajan los que les pasan cerca.</li>
     <li><b>El orden importa:</b> primero impresión, luego suaje y al final pegado. Una pegadora en la entrada no sirve de nada.</li>
-        <li><b>Lo que entregas te deja cartas.</b> Al terminar el día juegas una póliza: cargos y abonos deben sumar lo mismo. Eso paga tus máquinas del día siguiente.</li>
-    <li>Si una venta dice <b>Paga mañana</b>, guárdala: con su cobranza arma un Ciclo completo, que paga mucho más.</li>
-    <li>Cada caja incompleta te quita reputación; si llega a 0, se acabó. Además te deja un reclamo que estorba entre tus cartas.</li>
+        <li><b>Lo que entregas te deja fichas de dominó.</b> Al terminar el día conectas las que tengan el mismo color y cobras. Mientras más larga la cadena, más paga.</li>
+    <li>Lo que no uses se queda para mañana. A veces conviene aguantarse.</li>
+    <li>Cada caja incompleta te quita reputación; si llega a 0, se acabó. Además te deja un reclamo que estorba entre tus fichas.</li>
     <li>Los <b>inspectores</b> clausuran por un rato las máquinas por donde pasan. Los despacha el contador, disponible desde el día 3.</li>
     <li>En el nivel 3 cada máquina escoge una de dos versiones.</li></ul>
     <p class="muted">Espacio pausa, y en pausa sí puedes construir. Las teclas 1, 2 y 3 cambian la velocidad. Se guarda solo.</p><button class="primary" data-act="cerrar">A chambear</button>`);
 }
 const segProm = () => Math.round(g.jugadas.reduce((a, j) => a + j.seg, 0) / Math.max(1, g.jugadas.length));
-const resumen = () => `Prototipo de torres con pólizas: ${g.over === 'gano' ? 'gané' : 'perdí'} en el día ${g.day}, reputación ${g.rep} de ${G.REP}, ${g.ok} cajas listas, ${g.bad} reclamos (${Object.entries(g.failJob).map(([j, n]) => `${n} sin ${G.JOBS[j as G.Job]}`).join(', ') || 'ninguno'}), ${g.jugadas.filter((j) => j.poliza).length} pólizas por $${g.jugadas.reduce((a, j) => a + j.money, 0)} (${POLIZAS.map((p) => [p.name, g.jugadas.filter((j) => j.poliza === p.id).length] as const).filter((q) => q[1]).map(([a, b]) => `${b} ${a}`).join(', ') || 'ninguna'}), ${segProm()} s por póliza, políticas: ${g.mejoras.map((m) => P.POLITICAS[m].name).join(', ') || 'ninguna'}, ${g.towers.length} máquinas, $${g.money} sin gastar, ${G.MAPS[g.map].name}. Semilla ${g.seed}.`;
+const resumen = () => `Prototipo de torres con dominó: ${g.over === 'gano' ? 'gané' : 'perdí'} en el día ${g.day}, reputación ${g.rep} de ${G.REP}, ${g.ok} cajas listas, ${g.bad} reclamos (${Object.entries(g.failJob).map(([j, n]) => `${n} sin ${G.JOBS[j as G.Job]}`).join(', ') || 'ninguno'}), cobré $${g.jugadas.reduce((a, j) => a + j.money, 0)} con cadenas de ${g.jugadas.map((j) => j.largo + (j.vuelta ? 'v' : '')).join('-') || 'nada'}, ${segProm()} s por cobro, políticas: ${g.mejoras.map((m) => P.POLITICAS[m].name).join(', ') || 'ninguna'}, ${g.towers.length} máquinas, $${g.money} sin gastar, ${G.MAPS[g.map].name}. Semilla ${g.seed}.`;
 function finish(): void {
   const s = G.stars(g); let best = 0; try { best = Math.max(g.day, Number(localStorage.getItem(BEST) ?? 0)); localStorage.setItem(BEST, String(best)); } catch { best = g.day; }
   const f = (Object.entries(g.failJob) as [G.Job, number][]).sort((a, b) => b[1] - a[1])[0];
   dialog(`<h1>${s ? ['', 'Sacaste el mes de panzazo', 'Buen mes, jefe', 'Mes impecable'][s] : `Te quedaste sin clientes el día ${g.day}`}</h1>
-    <table class="tabla"><tr><td>Cajas listas</td><td>${g.ok}</td></tr><tr><td>Reclamos</td><td>${g.bad}</td></tr><tr><td>Reputación</td><td>${g.rep} de ${G.REP}</td></tr><tr><td>Cobrado en pólizas</td><td>$${g.jugadas.reduce((a, j) => a + j.money, 0)}</td></tr><tr><td>Tiempo por póliza</td><td>${segProm()} segundos</td></tr><tr><td>Tu mejor día</td><td>${best}</td></tr></table>
+    <table class="tabla"><tr><td>Cajas listas</td><td>${g.ok}</td></tr><tr><td>Reclamos</td><td>${g.bad}</td></tr><tr><td>Reputación</td><td>${g.rep} de ${G.REP}</td></tr><tr><td>Cobrado con fichas</td><td>$${g.jugadas.reduce((a, j) => a + j.money, 0)}</td></tr><tr><td>Tiempo por cobro</td><td>${segProm()} segundos</td></tr><tr><td>Tu mejor día</td><td>${best}</td></tr></table>
     <p>${f ? `Lo que más te falló fue <b>${G.JOBS[f[0]]}</b>: ${f[1]} ${f[1] === 1 ? 'caja' : 'cajas'}.` : 'Ni un solo reclamo. Enmarca este mes.'}</p>
     <div class="row">${s ? '<button class="primary" data-act="extra">Seguir en horas extra</button>' : ''}<button class="${s ? '' : 'primary'}" data-act="nuevo">Jugar otro mes</button><button data-act="copiar">Copiar resumen</button></div>`);
 }

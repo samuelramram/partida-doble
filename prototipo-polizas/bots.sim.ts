@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import * as G from './game';
-import { valor, type Card } from './polizas';
+import { conecta, MAX, paga, type Ficha } from './polizas';
 
 type Plan = 'nada' | 'soloImpresoras' | 'parejo' | 'pocasFuertes' | 'muchasBaratas' | 'sinContador' | 'sinApoyo';
 const RUNS = Number(process.env.RUNS ?? 15);
@@ -21,15 +21,17 @@ function spot(g: G.Game, k: G.Kind): [number, number] | null {
   }
   return best;
 }
-type Mano = 'nunca' | 'folio' | 'avara' | 'espera';
-/** nunca: no juega; folio: el mejor folio solo; avara: la mejor combinación de hoy; espera: guarda la venta por cobrar si la de hoy no es ciclo. */
+type Mano = 'nunca' | 'una' | 'mejor' | 'paciente';
+/** nunca: no juega; una: la ficha más cara sola; mejor: la mejor cadena de hoy; paciente: si no llega a 3, juega solo una y guarda lo demás. */
 function pick(g: G.Game, m: Mano): string[] {
   if (m === 'nunca') return [];
-  const ctx = G.contexto(g); let best: Card[] = [], bv = 0;
-  const pool = m === 'espera' && g.day < 12 ? g.mano.filter((c) => c.txId !== g.porCobrar?.tx) : g.mano;
-  const see = (cs: Card[]) => { const v = valor(cs, ctx); if (v.cuadra && v.money > bv) { bv = v.money; best = cs; } };
-  if (m === 'folio') for (const tx of new Set(pool.map((c) => c.txId))) see(pool.filter((c) => c.txId === tx));
-  else for (let mask = 1; mask < 1 << pool.length; mask++) { let n = 0, q = mask; while (q) { n += q & 1; q >>= 1; } if (n < 2 || n > 6) continue; let sum = 0; for (let i = 0; i < pool.length; i++) if (mask & (1 << i)) sum += pool[i].side === 'C' ? pool[i].amount : -pool[i].amount; if (sum) continue; see(pool.filter((_, i) => mask & (1 << i))); }
+  const x = G.contexto(g); let best: Ficha[] = [], bv = 0;
+  const go = (c: Ficha[], max: number) => {
+    const v = paga(c, x); if (v.ok && v.money > bv) { bv = v.money; best = c; }
+    if (c.length < max) for (const f of g.mano) if (!c.includes(f) && (!c.length || conecta(c[c.length - 1], f))) go([...c, f], max);
+  };
+  go([], m === 'una' ? 1 : MAX);
+  if (m === 'paciente' && best.length < 3 && g.day < 12) { best = []; bv = 0; const n = g.mano.filter((f) => f.tipo === 'nomina' || f.tipo === 'prestamo' || g.mano.some((o) => o !== f && o.tipo === f.tipo && o.val >= f.val)); for (const f of n) { const v = paga([f], x); if (v.ok && v.money > bv) { bv = v.money; best = [f]; } } }
   return best.map((c) => c.id);
 }
 export function play(seed: number, plan: Plan, mano: Mano): G.Game {
@@ -66,14 +68,14 @@ export function play(seed: number, plan: Plan, mano: Mano): G.Game {
   }
   return g;
 }
-const CASES: [Plan, Mano][] = [['parejo', 'nunca'], ['parejo', 'folio'], ['parejo', 'avara'], ['parejo', 'espera'], ['pocasFuertes', 'nunca'], ['pocasFuertes', 'folio'], ['pocasFuertes', 'avara'], ['pocasFuertes', 'espera'], ['muchasBaratas', 'avara'], ['sinContador', 'avara'], ['soloImpresoras', 'avara']];
+const CASES: [Plan, Mano][] = (['nunca', 'una', 'mejor', 'paciente'] as Mano[]).flatMap((m): [Plan, Mano][] => [['parejo', m], ['pocasFuertes', m], ['muchasBaratas', m]]);
 it('estrategias', () => {
   const [k, n] = (process.env.PARTE ?? '0/1').split('/').map(Number);
   const rows = CASES.filter((_, i) => i % n === k).map(([p, m]) => {
     const gs = Array.from({ length: RUNS }, (_, i) => play(i, p, m));
     const avg = (f: (g: G.Game) => number) => Math.round((gs.reduce((a, g) => a + f(g), 0) / RUNS) * 10) / 10;
     const js = gs.flatMap((g) => g.jugadas), mix: Record<string, number> = {};
-    for (const j of js) mix[j.poliza ?? '-'] = (mix[j.poliza ?? '-'] ?? 0) + 1;
+    for (const j of js) { const k = j.largo + (j.vuelta ? 'v' : ''); mix[k] = (mix[k] ?? 0) + 1; };
     const dia = (d: number) => { const q = js.filter((j) => j.day === d); return q.length ? Math.round(q.reduce((a, j) => a + j.money, 0) / q.length) : 0; };
     return { plan: p, mano: m, gana: gs.filter((g) => g.over === 'gano').length + '/' + RUNS, dia: avg((g) => g.day), rep: avg((g) => g.rep), sobra: avg((g) => g.money), perd: avg((g) => g.perdidas), pago: [1, 3, 5, 7, 9, 11].map(dia).join(' '), mix: JSON.stringify(mix) };
   });
